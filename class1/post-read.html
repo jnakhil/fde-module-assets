@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 1 Post-Read: Behind Every Click</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: Meridian's order slips. Warm paper, navy ink, signal pink for problems, teal for answers. */
+:root{
+  color-scheme:light;
+  --bg:#f6f3ee; --surface:#ffffff; --ink:#0d2431; --muted:#5b6b73; --line:#e3ddd3; --line2:#cfc7ba;
+  --pink:#e0336f; --pink-soft:#fde8ef; --teal:#0f7f99; --teal-soft:#e1f1f5; --amber:#a86400; --amber-soft:#fdf0d8;
+  --ok:#1b7c4c; --ok-soft:#e2f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#f1ede6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body);padding:0 16px 64px}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.2vw,38px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 .85em;max-width:70ch}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+
+/* chapter bar */
+.bar{position:sticky;top:0;z-index:30;margin:0 -16px;padding:0 16px;background:rgba(246,243,238,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:980px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:5px 12px;border-radius:99px}
+.bar a:hover{color:var(--ink);background:var(--pink-soft)}
+.bar a.on{background:var(--ink);color:#fff}
+.prog{height:3px;background:var(--line);margin:0 -16px}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center;padding:54px 0 36px}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6.6vw,66px);font-weight:700;letter-spacing:-.03em}
+.hero h1 mark{background:linear-gradient(transparent 60%,var(--pink-soft) 60%);color:var(--pink);padding:0 .06em}
+.lede{font-size:18px;color:var(--muted);margin:18px 0 20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:13.5px;padding:4px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.slip{background:var(--surface);border:2px solid var(--ink);border-radius:8px;box-shadow:7px 7px 0 var(--pink);transform:rotate(-1.2deg);max-width:360px;justify-self:center;width:100%}
+.slip .top{background:var(--ink);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font:12px var(--mono);letter-spacing:.06em}
+.slip .body{padding:12px 14px 6px;font:13px var(--mono)}
+.slip .hd{display:grid;grid-template-columns:70px 1fr 74px;color:var(--muted);font-size:11.5px;padding:0 8px 4px}
+.slip .r{display:grid;grid-template-columns:70px 1fr 74px;padding:8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+.slip .r.show{opacity:1;transform:none}
+.slip .r.dup{background:var(--pink-soft);border-color:var(--pink)}
+.slip .warn{margin:4px 14px 12px;padding:8px 10px;background:var(--pink-soft);color:var(--pink);font:600 13px var(--mono);border:1px dashed var(--pink);border-radius:5px;opacity:0;transition:opacity .4s}
+.slip .warn.show{opacity:1}
+.slip .foot{display:flex;justify-content:space-between;align-items:center;padding:0 14px 12px;font:12px var(--mono);color:var(--muted)}
+.slip .foot button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:4px 10px;font-size:12.5px}
+
+/* sections */
+section{padding:52px 0 6px;scroll-margin-top:60px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:600}
+.intro{color:var(--muted);margin:10px 0 24px;max-width:64ch;font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.row{display:grid;gap:16px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.two>*,.three>*{min-width:0}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.pink{background:var(--pink-soft);border-color:var(--pink)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout b.t{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f3eee6;font-weight:600}
+.tablewrap{overflow-x:auto;margin:12px 0}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.codeblock{position:relative;margin:12px 0}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);color:var(--muted)}
+.copy:hover{color:var(--pink);border-color:var(--pink)}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn:hover{background:#1c3a4a}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--pink-soft)}
+.btn.pink{background:var(--pink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.fb{font-size:14.5px;margin-top:8px;color:var(--muted)}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* big picture flow */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center}
+.flow .col{display:grid;gap:8px}
+.flow .head{font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.flow .chip{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--surface);font-size:14px}
+.flow .chip b{font-family:var(--display);font-size:15px;margin-right:6px}
+.flow .chip span{color:var(--teal);font-weight:600;font-size:13px}
+.flow .core{background:var(--ink);color:#fff;border-radius:14px;padding:22px 16px;text-align:center}
+.flow .core b{font-family:var(--display);font-size:20px;display:block}
+.flow .core span{font-size:13px;color:#a9c3cd}
+.flow .arr{color:var(--pink);font-size:24px}
+.path{border-radius:12px;padding:16px 18px;border:1px solid var(--line)}
+.path.happy{background:var(--teal-soft);border-color:#bfe0e8}
+.path.real{background:var(--pink-soft);border-color:#f6c3d4}
+.path h4{margin:0 0 6px;font-family:var(--display);font-size:18px}
+
+/* FDE ladder */
+.ladder{counter-reset:l;list-style:none;padding:0;display:grid;gap:8px}
+.ladder li{counter-increment:l;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0}
+.ladder li::before{content:counter(l);width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.ladder li span{font:13px var(--mono);color:var(--teal);white-space:nowrap}
+.pick{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:12px 0}
+.pick blockquote{margin:0 0 10px;padding:0 0 0 12px;border-left:3px solid var(--pink);font-style:italic}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 13px;text-align:left;font-size:15px;min-height:40px}
+.opt:hover{border-color:var(--ink)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+
+/* click stepper */
+.stepper .rowx{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:stretch;margin-bottom:8px}
+.stepper .cell{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);transition:background .3s,border-color .3s,opacity .3s;opacity:.45}
+.stepper .cell b{color:var(--ink)}
+.stepper .eq{display:grid;place-items:center;color:var(--muted);font-weight:700;opacity:.45}
+.stepper .rowx.on .cell{opacity:1;border-color:var(--pink);background:var(--pink-soft)}
+.stepper .rowx.on .eq{opacity:1;color:var(--pink)}
+.stepper .rowx.past .cell,.stepper .rowx.past .eq{opacity:1}
+.stepper .colh{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.stepcap{min-height:52px;font-size:15.5px;margin:6px 0 12px}
+
+/* notebook */
+.nb{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.nb>*{min-width:0}
+.topics{display:flex;flex-direction:column;gap:4px}
+.topics button{text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 11px;font-size:14.5px;color:var(--muted)}
+.topics button:hover{background:var(--surface);color:var(--ink)}
+.topics button[aria-selected="true"]{background:var(--ink);color:#fff}
+.topic h3{margin-top:0;font-size:22px}
+.take{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--teal-soft);border-left:5px solid var(--teal);font-size:15px}
+.take b{font-family:var(--display)}
+
+/* desks */
+.desk{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+.desk>*{min-width:0}
+.reqs{display:grid;gap:8px}
+.req{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--surface);text-align:left;font:13.5px var(--mono);min-height:44px}
+.req:hover{border-color:var(--ink)}
+.req.sel{border-color:var(--pink);background:var(--pink-soft)}
+.m{font:700 11px var(--mono);padding:3px 7px;border-radius:5px;color:#fff;min-width:58px;text-align:center}
+.m.GET{background:#2f7d5b}.m.POST{background:var(--pink)}.m.PUT{background:#7a5ac8}.m.PATCH{background:#b46b00}.m.DELETE{background:#c03636}
+.db{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.db .dh{display:flex;justify-content:space-between;padding:8px 12px;background:var(--ink);color:#fff;font:12px var(--mono);letter-spacing:.05em}
+.db table{font:13px var(--mono)}
+.db td,.db th{border-left:0;border-right:0;padding:7px 12px}
+.db tr.new td{background:var(--pink-soft)}
+.db tr.chg td{background:var(--amber-soft)}
+.db tr.gone td{text-decoration:line-through;color:var(--muted)}
+.log{font:12.5px/1.6 var(--mono);color:var(--muted);margin-top:10px;min-height:42px}
+.tri{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)}
+.tri .scn{font-size:16.5px;font-weight:600;min-height:52px}
+.tri .grp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tri .grp button{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:7px 13px;font:600 14px var(--mono);min-height:40px}
+.tri .grp button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tri .lab{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:6px}
+.tri .count{font:13px var(--mono);color:var(--muted)}
+.pl .lane{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;min-height:46px}
+.pl .o{font:600 13px var(--mono);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);transition:all .3s}
+.pl .o.newo{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.pl .o.page{outline:3px solid var(--ink);outline-offset:1px}
+.pl .o.dupl{background:var(--pink-soft);border-color:var(--pink);color:var(--pink)}
+.pl .o.miss{border-style:dashed;border-color:var(--pink);color:var(--pink);background:transparent}
+.pl .lbl{font:600 11.5px var(--mono);letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:99px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.stat{font:13.5px var(--mono);margin-top:10px}
+.stat b{color:var(--pink)} .stat i{font-style:normal;color:var(--ok);font-weight:600}
+
+/* fix endpoints */
+.fix{display:grid;gap:10px}
+.fx{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.fx .bad{font:13.5px var(--mono);color:var(--bad);text-decoration:line-through;text-decoration-color:rgba(192,54,54,.4)}
+.fx input{font:13.5px var(--mono);padding:7px 9px;border:1px solid var(--line2);border-radius:7px;min-width:0;width:100%}
+.fx .ans{grid-column:1/-1;font:13.5px var(--mono);color:var(--ok);display:none}
+.fx .ans.show{display:block}
+.fx .ans span{font-family:var(--body);color:var(--muted)}
+
+/* quiz */
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--surface)}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.score{font:600 14px var(--mono);color:var(--muted)}
+
+/* practice */
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:10px 0}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Show sample answer";font:500 12.5px var(--mono);color:var(--teal);white-space:nowrap}
+details[open] summary::after{content:"Hide"}
+details .in{padding:0 16px 14px}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:14px 0 4px}
+.task h4{margin:0 0 4px;font-family:var(--display);font-size:17px}
+.tag2{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:99px;background:var(--pink-soft);color:var(--pink);margin-right:6px;vertical-align:2px}
+
+/* reflection */
+textarea{width:100%;min-height:96px;font:15px/1.5 var(--body);padding:10px 12px;border:1px solid var(--line2);border-radius:10px;resize:vertical}
+.saved{font:12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:18px}
+
+.next{background:var(--ink);color:#e7f1f5;border-radius:16px;padding:28px;margin-top:52px}
+.next h2{color:#fff}
+.next .kicker{color:#ff8db4}
+.next pre{background:#122f3c;border-color:#24495a;color:#d7ecf2}
+.next p{color:#c3d8e0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 0}
+
+@media (max-width:780px){
+  .hero{grid-template-columns:1fr;padding-top:34px}
+  .two,.three,.desk,.nb{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}.flow .arr{transform:rotate(90deg);justify-self:center}
+  .topics{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .topics button{white-space:nowrap}
+  .fx{grid-template-columns:1fr}
+  .stepper .rowx,.stepper .colh{grid-template-columns:1fr 22px 1fr}
+  .ladder li{grid-template-columns:30px 1fr}.ladder li span{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in" id="chap">
+  <a href="#picture">Big picture</a><a href="#fde">The FDE way</a><a href="#click">One click</a><a href="#notebook">Concepts</a><a href="#desk">Try it</a><a href="#fix">Fix endpoints</a><a href="#check">Check yourself</a><a href="#practice">Practice</a><a href="#keep">Keep this</a><a href="#loop">Close the loop</a>
+</div></div>
+<div class="prog"><i id="prog"></i></div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">FDE Module 3 · Class 1 · Post-read</div>
+    <h1>Behind every <mark>click</mark></h1>
+    <p class="lede">Go back over Meridian's mess, the questions an FDE asks, and the language clients and servers speak. Then try it all with your own hands.</p>
+    <div class="meta"><span class="pill">About a 30-minute read</span><span class="pill">Nothing here is graded</span><span class="pill">Best on a laptop</span></div>
+  </div>
+  <div class="slip" aria-label="Meridian's orders table showing two orders for one customer">
+    <div class="top"><span>MERIDIAN · ORDERS</span><span>10:42</span></div>
+    <div class="body">
+      <div class="hd"><span>ORDER</span><span>CUSTOMER</span><span>CREATED</span></div>
+      <div class="r" id="r1"><span>104223</span><span>Asha Rao</span><span>10:42:07</span></div>
+      <div class="r dup" id="r2"><span>104224</span><span>Asha Rao</span><span>10:42:12</span></div>
+    </div>
+    <div class="warn" id="rw">2 ORDERS · 1 CUSTOMER · 1 TAP TOO MANY</div>
+    <div class="foot"><span>the double tap</span><button id="replay">Replay ↻</button></div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="picture">
+  <div class="kicker">01 · The big picture</div>
+  <h2>Where we are, and why it matters</h2>
+  <p class="intro">You're the FDE at Meridian Retail. Here's everything from the first half of class on one page.</p>
+  <div class="panel">
+    <div class="flow">
+      <div class="col">
+        <div class="head">Orders in</div>
+        <div class="chip"><b>Cartwave</b><span>calls us (webhook)</span></div>
+        <div class="chip"><b>PressShop</b><span>we keep asking (polling)</span></div>
+        <div class="chip"><b>Alpenmarkt</b><span>drops a CSV file</span></div>
+        <div class="chip"><b>Website</b><span>calls directly</span></div>
+      </div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="core"><b>Order Service</b><span>built years ago, its engineers have left. Works on a normal day.</span></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="col">
+        <div class="head">Orders out</div>
+        <div class="chip"><b>PayFlow</b><span>payment, result comes back later</span></div>
+        <div class="chip"><b>ShipFast</b><span>shipment and tracking</span></div>
+        <div class="chip"><b>Stock</b><span>back to every channel</span></div>
+      </div>
+    </div>
+  </div>
+  <h3>What the six stakeholders told us, and what we found</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Who</th><th>What they said</th><th>What the evidence showed</th></tr>
+    <tr><td>Ananya, CEO</td><td>A modern, new Order Service in eight weeks</td><td>The real deadline is the February Mega Sale. Success means no customer-facing failures that day</td></tr>
+    <tr><td>Vikram, CTO</td><td>Break it into microservices</td><td>Checkout froze while servers sat waiting on ShipFast</td></tr>
+    <tr><td>Meera, CFO</td><td>Change the payment provider</td><td>PayFlow charged and told Meridian; Meridian replied with an error. A refund call errored, so the code retried: two refunds</td></tr>
+    <tr><td>Farhan, Head of CX</td><td>40% of tickets are "where is my order?"</td><td>Orders marked shipped after <code>ShipFast timeout - continuing</code></td></tr>
+    <tr><td>Divya, Head of Channels</td><td>Ask Alpenmarkt for a proper API</td><td>Cartwave resends if Meridian doesn't reply in 5 s; PressShop misses in sales; Alpenmarkt re-read files and skipped <code>1'234.50</code> rows</td></tr>
+    <tr><td>Karthik, Head of Fulfilment</td><td>Last pair sold twice; cancelled order shipped</td><td>Orders 200 ms apart; a tool that accepts any status; ShipFast login lasts one hour</td></tr>
+  </table></div>
+  <div class="row two">
+    <div class="path happy"><h4>Happy path</h4>Everything goes right. The other system replies fast, sends each message once, in order, in the format you expect.</div>
+    <div class="path real"><h4>Real life</h4>Slow replies. No replies. Messages sent twice or out of order. Half-written files. Expired logins. Renamed fields.</div>
+  </div>
+  <div class="callout pink"><b class="t">The one-line diagnosis</b>Most problems sit where Meridian meets an outside system, on a bad day. Rewriting the same logic in a new stack won't fix that. Handling real life will. That's what our v2 Order Service is for.</div>
+</section>
+
+<!-- 2 -->
+<section id="fde">
+  <div class="kicker">02 · The FDE way</div>
+  <h2>Ask before you propose</h2>
+  <p class="intro">Almost every stakeholder arrived with a fix. None of those fixes matched the cause. These five questions are how you find the cause.</p>
+  <ol class="ladder">
+    <li>What exactly happens? <span>→ one real example</span></li>
+    <li>How often? How much? <span>→ a number</span></li>
+    <li>Since when? What changed? <span>→ a timeline</span></li>
+    <li>Can you show me? <span>→ a ticket, a log, a row</span></li>
+    <li>What does it cost you? <span>→ business impact</span></li>
+  </ol>
+  <h3>Practise: pick the best first question</h3>
+  <div id="picks"></div>
+</section>
+
+<!-- 3 -->
+<section id="click">
+  <div class="kicker">03 · One click, start to end</div>
+  <h2>Follow the order</h2>
+  <p class="intro">Asha taps <b>Place order</b>. One second later she sees "Order placed!". Step through what happened in that second.</p>
+  <div class="panel stepper">
+    <div class="colh"><span>At a restaurant</span><span></span><span>On Meridian's website</span></div>
+    <div id="steps"></div>
+    <div class="stepcap" id="stepcap" aria-live="polite"></div>
+    <div class="ctl"><button class="btn ghost" id="sback">Back</button><button class="btn pink" id="snext">Next step</button><span class="mono small muted" id="scount"></span></div>
+  </div>
+  <div class="row three" style="margin-top:16px">
+    <div class="panel"><h3 style="margin-top:0">Frontend · shows</h3>Shows things and takes the customer's input. Like the menu and your table.</div>
+    <div class="panel"><h3 style="margin-top:0">Backend · decides</h3>Checks, applies the rules, talks to PayFlow and ShipFast. Like the kitchen.</div>
+    <div class="panel"><h3 style="margin-top:0">Database · remembers</h3>Keeps every order safely and finds it fast. Like the store room.</div>
+  </div>
+  <h3>The rule you must not forget</h3>
+  <p>The website is only one way to reach the server. Anyone can send a request straight from a terminal:</p>
+  <pre>POST /orders
+{ "item": "white sneakers", "quantity": 1, "price": 1 }</pre>
+  <div class="callout pink"><b class="t">The backend never trusts the frontend</b>If the backend uses the price it receives, someone gets sneakers for ₹1. If only the frontend checks stock, two people buy the last pair. The backend looks up the real price and checks stock itself. And the server keeps nothing in its own memory: servers restart and run as many copies, so the database remembers.</div>
+</section>
+
+<!-- 4 -->
+<section id="notebook">
+  <div class="kicker">04 · Reference</div>
+  <h2>The concept notebook</h2>
+  <p class="intro">Every idea from the second half of class, one at a time. Pick a topic.</p>
+  <div class="nb">
+    <div class="topics" role="tablist" id="topics"></div>
+    <div class="panel topic" id="topic" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="desk">
+  <div class="kicker">05 · Try it yourself</div>
+  <h2>Three small labs</h2>
+  <p class="intro">Each lab is one idea from class that's easier to feel than to read.</p>
+
+  <h3>Lab 1 · Send it five times</h3>
+  <p class="muted">Pick a request. Press Send again and again. Watch Meridian's database.</p>
+  <div class="desk panel">
+    <div>
+      <div class="reqs" id="reqs"></div>
+      <div class="ctl" style="margin-top:12px"><button class="btn pink" id="send">Send</button><button class="btn ghost" id="dbreset">Reset</button><span class="mono small muted" id="sent">Sent 0 times</span></div>
+      <div class="fb" id="idfb"></div>
+    </div>
+    <div>
+      <div class="db"><div class="dh"><span>ORDERS</span><span id="dbcount">2 rows</span></div>
+        <table><thead><tr><th>order</th><th>customer</th><th>status</th><th>address</th></tr></thead><tbody id="dbrows"></tbody></table></div>
+      <div class="log" id="dblog"></div>
+    </div>
+  </div>
+
+  <h3>Lab 2 · Status code triage</h3>
+  <p class="muted">Meridian gets each reply below. Pick the family, then decide: should Meridian try again?</p>
+  <div class="tri" id="tri">
+    <div class="count" id="tcount"></div>
+    <div class="scn" id="tscn"></div>
+    <div class="lab">Family</div>
+    <div class="grp" id="tfam"></div>
+    <div class="lab">Retry?</div>
+    <div class="grp" id="tretry"></div>
+    <div class="ctl"><button class="btn" id="tcheck">Check</button><button class="btn ghost" id="tnext">Next reply</button></div>
+    <div class="fb" id="tfb"></div>
+  </div>
+
+  <h3>Lab 3 · The paging trap</h3>
+  <p class="muted">Meridian reads PressShop's orders, newest first, 3 per page. Read page 1, let a sale bring new orders, then read page 2. Try both ways.</p>
+  <div class="panel pl">
+    <div class="ctl"><span class="seg" role="group" aria-label="Paging style"><button aria-pressed="true" data-mode="offset">Offset: skip N</button><button aria-pressed="false" data-mode="cursor">Cursor: after an order</button></span></div>
+    <div class="ctl"><button class="btn" id="pread">Read next page</button><button class="btn ghost" id="pnew">2 new orders arrive</button><button class="btn ghost" id="preset">Reset</button></div>
+    <div class="mono small" id="preq">Next request: GET /v1/orders?page=1&amp;per_page=3</div>
+    <div class="lbl">PressShop's list right now</div>
+    <div class="lane" id="plist"></div>
+    <div class="lbl">What Meridian has read</div>
+    <div class="lane" id="pread-lane"></div>
+    <div class="stat" id="pstat"></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="fix">
+  <div class="kicker">06 · Design practice</div>
+  <h2>Fix the endpoints</h2>
+  <p class="intro">These all work, but they break REST's rules. Type your fix, then reveal ours. Remember: URL is the noun, method is the verb.</p>
+  <div class="fix" id="fixes"></div>
+</section>
+
+<!-- 7 -->
+<section id="check">
+  <div class="kicker">07 · Check yourself</div>
+  <h2>Six quick questions</h2>
+  <p class="intro">Pick an answer to see why it's right or wrong. Change your mind as often as you like.</p>
+  <p class="score" id="score">Score: 0 of 6</p>
+  <div id="quiz"></div>
+</section>
+
+<!-- 8 -->
+<section id="practice">
+  <div class="kicker">08 · Practice</div>
+  <h2>Homework, with sample answers</h2>
+  <p class="intro">Try each one yourself first. Open the sample only after you've written something.</p>
+  <div class="task"><h4><span class="tag2">Homework 1</span>Spy on a real website</h4>Open DevTools on a website you use daily. Find three API calls (filter by <b>Fetch/XHR</b>). For each, note the method, the status code and one interesting header.</div>
+  <details><summary>What a good answer looks like</summary><div class="in">
+    <div class="tablewrap"><table><tr><th>Call</th><th>Method</th><th>Status</th><th>Header I noticed</th></tr>
+    <tr><td><code>/api/cart</code></td><td>GET</td><td>200</td><td><code>content-type: application/json</code>: the body is JSON</td></tr>
+    <tr><td><code>/api/cart/items</code></td><td>POST</td><td>201</td><td><code>cookie</code> (or <code>authorization</code>) on the request: proves who I am</td></tr>
+    <tr><td><code>/api/recommendations</code></td><td>GET</td><td>304</td><td><code>etag</code>: the browser asked "has this changed?" and 304 means "no, use your saved copy"</td></tr></table></div>
+    <p class="small muted">Your sites will differ. What matters: you can find the method, the status family, and say what one header is for.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 2</span>Design two more resources</h4>Write the endpoints for Meridian's <b>customers</b> and <b>products</b>, using today's rules.</div>
+  <details><summary>Sample endpoints</summary><div class="in">
+<pre>POST   /v1/customers                          create a customer
+GET    /v1/customers?city=pune                list customers, filtered
+GET    /v1/customers/{customer_id}            get one customer
+PATCH  /v1/customers/{customer_id}            change part of a customer
+GET    /v1/customers/{customer_id}/orders     that customer's orders
+
+POST   /v1/products                           create a product
+GET    /v1/products?category=shoes&amp;limit=20  list, filtered and paged
+GET    /v1/products/{product_id}              get one product
+PUT    /v1/products/{product_id}              replace a product
+DELETE /v1/products/{product_id}              remove a product</pre>
+    <p class="small muted">Check yours: plural nouns, lower case, IDs in the path, filters in the query, <code>/v1</code> in front, no verbs in the URL.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 3</span>FDE practice: email the CEO</h4>Write the email you'd send Ananya after the kickoff. Maximum 150 words: what you heard, what you think the real problem is, and the next step.</div>
+  <details><summary>A sample email</summary><div class="in">
+    <p><b>Subject:</b> Kickoff summary and next step</p>
+    <p>Hi Ananya,</p>
+    <p>Thank you for the time today. What I heard: customers are finding problems before your team does. Double orders, missing orders, payments without orders, and parcels marked shipped without tracking.</p>
+    <p>My first read: the Order Service handles normal days well. Most failures happen when an outside system is slow, sends something twice, or sends something unexpected. A full rewrite with the same logic would likely bring the same problems back.</p>
+    <p>Next step: by Friday, I'll share a short report with the top five failures, one real example each, and what each costs you. Then we agree on what to fix first before the Mega Sale.</p>
+    <p>Regards,<br>[Your name]</p>
+    <p class="small muted">About 130 words. It plays back what she said, gives a view without overpromising, and ends with a dated next step.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Bonus</span>Read a reply cold</h4>Run <code>curl -i https://api.github.com/users/this-user-surely-does-not-exist-12345</code>. Without looking anything up, write down: the status family, who made the mistake, and whether retrying would help.</div>
+  <details><summary>Answer</summary><div class="in"><p><code>404 Not Found</code>. A 4xx, so the caller made the mistake: that user doesn't exist. Retrying sends the same mistake again, so it won't help.</p></div></details>
+</section>
+
+<!-- 9 -->
+<section id="keep">
+  <div class="kicker">09 · Keep this</div>
+  <h2>Cheat sheet</h2>
+  <p class="intro">Screenshot it, print it, pin it. You'll use every line in the next few classes.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Idea</th><th>In one line</th><th>Meridian example</th></tr>
+    <tr><td>Client / server</td><td>Client asks, server answers. The client always asks first</td><td>Asha's phone asks; the Order Service answers</td></tr>
+    <tr><td>Frontend / backend / database</td><td>Shows / decides / remembers</td><td>Website / Order Service / PostgreSQL</td></tr>
+    <tr><td>Trust</td><td>The backend never trusts the frontend</td><td>The ₹1 sneakers request</td></tr>
+    <tr><td>Three tiers</td><td>Presentation, application, data. Change one without the others</td><td>Module 4 dashboard changes only the top tier</td></tr>
+    <tr><td>Monolith vs microservices</td><td>One app vs many small apps over the network</td><td>v2 starts as one well-organised service</td></tr>
+    <tr><td>API</td><td>A contract: what to ask, how, what comes back</td><td>Cartwave renaming <code>total_price</code> breaks Meridian</td></tr>
+    <tr><td>Webhook / polling</td><td>They call you / you keep asking them</td><td>Cartwave, PayFlow / PressShop</td></tr>
+    <tr><td>HTTP request</td><td>Method, path, headers, sometimes a body</td><td><code>GET /v1/orders/104223</code></td></tr>
+    <tr><td>HTTP response</td><td>Status code, headers, usually a body</td><td><code>200 OK</code> plus the order as JSON</td></tr>
+    <tr><td>Status families</td><td>2xx worked · 3xx go elsewhere · 4xx caller's mistake · 5xx server's mistake</td><td>ShipFast 503: retry later. 400: fix the request</td></tr>
+    <tr><td>Idempotent</td><td>Once or many times, same end result. POST is not</td><td>Two taps, two POSTs, two orders</td></tr>
+    <tr><td>REST naming</td><td>Nouns in URLs, methods as verbs, plural, lower case, <code>/v1</code></td><td><code>POST /v1/orders/{order_id}/cancel</code></td></tr>
+    <tr><td>Pagination</td><td>Offset skips N and shifts; a cursor says "after this one"</td><td>PressShop orders missed during sales</td></tr>
+    <tr><td>Error format</td><td>Right status code, one error shape, a <code>request_id</code></td><td>Farhan's team finds the log line in seconds</td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section id="loop">
+  <div class="kicker">10 · Close the loop</div>
+  <h2>Before you go</h2>
+  <p class="intro">Two minutes. Your answers stay in this browser only.</p>
+  <div class="panel">
+    <p><b>Divya says:</b> "Easy fix for PressShop. Every 2 minutes, just ask for all orders from today. Then nothing gets missed."</p>
+    <p>Write the first question you'd ask her, and one thing that worries you about her idea.</p>
+    <textarea id="refl" aria-label="Your reflection"></textarea>
+    <div class="saved" id="saved"></div>
+    <details style="margin-top:10px"><summary>What an FDE might say</summary><div class="in"><p>First question: "How many orders come in on a sale day?" (get a number). The worry: re-reading all of today's orders every 2 minutes gets slower as the day goes on, and Meridian would see the same orders again and again. So it still has to recognise orders it has already saved, or it creates duplicates. A cursor ("orders after the last one I saw") avoids both.</p></div></details>
+  </div>
+  <h3>Exit ticket</h3>
+  <ol>
+    <li>In your own words: why is POST the method behind the double tap?</li>
+    <li>Name one Meridian problem that sits on an arrow between two systems, not inside one.</li>
+    <li>What would you put in an error response so support can find the problem fast?</li>
+  </ol>
+</section>
+
+<div class="next">
+  <div class="kicker">Next up · Class 2</div>
+  <h2>From drawing to building</h2>
+  <p style="margin-top:12px">Next class, today's endpoints become a working FastAPI service. We also take on Meridian's next problem: bad orders getting into the system. Keep this table handy. You'll write these exact patterns, and <code>{order_id}</code> becomes a <b>path parameter</b> in your own code.</p>
+  <div class="codeblock"><pre>METHOD  URL PATTERN                     EXAMPLE CALL                 MEANING
+POST    /v1/orders                      /v1/orders                   create an order
+GET     /v1/orders                      /v1/orders?status=paid       list orders
+GET     /v1/orders/{order_id}           /v1/orders/104223            get one order
+GET     /v1/orders/{order_id}/items     /v1/orders/104223/items      items in that order
+POST    /v1/orders/{order_id}/cancel    /v1/orders/104223/cancel     cancel that order</pre><button class="copy">Copy</button></div>
+</div>
+
+<footer>FDE Module 3 · Class 1 post-read · Behind Every Click</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+
+  /* chapter bar + progress */
+  var links=$$('#chap a'),secs=links.map(function(a){return $(a.getAttribute('href'))});
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    $('#prog').style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+    if(cur>-1){var a=links[cur],bar=$('#chap');if(a.offsetLeft<bar.scrollLeft||a.offsetLeft+a.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=a.offsetLeft-20}
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  /* hero replay */
+  function replay(){
+    ['r1','r2'].forEach(function(id){$('#'+id).classList.remove('show')});$('#rw').classList.remove('show');
+    setTimeout(function(){$('#r1').classList.add('show')},350);
+    setTimeout(function(){$('#r2').classList.add('show')},1500);
+    setTimeout(function(){$('#rw').classList.add('show')},2300);
+  }
+  $('#replay').addEventListener('click',replay);replay();
+
+  /* copy */
+  $$('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)},function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })});
+
+  /* generic choice widget */
+  function choice(host,q,opts,right,why,wrongWhy,onAns){
+    var d=el('div','q');d.innerHTML='<p class="qt">'+q+'</p><div class="opts"></div><div class="fb"></div>';
+    opts.forEach(function(o,i){var b=el('button','opt',o);b.addEventListener('click',function(){
+      $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+      var fb=$('.fb',d);
+      if(i===right){b.classList.add('right');fb.className='fb good';fb.innerHTML=why}
+      else{b.classList.add('wrong');fb.className='fb bad';fb.innerHTML=(wrongWhy&&wrongWhy[i])||'Not quite. Try another.'}
+      if(onAns)onAns(i===right);
+    });$('.opts',d).appendChild(b)});
+    host.appendChild(d);return d;
+  }
+
+  /* FDE picks */
+  var P=$('#picks');
+  [['Meera, CFO: "37 customers were charged but we have no order for them. Let\'s change our payment provider."',
+    ['"Which provider would you like to move to?"','"Can you show me one charged-but-no-order case, start to end?"','"How quickly can we migrate?"'],1,
+    'Yes. One real example first. It showed PayFlow did its job; Meridian replied to PayFlow with an error. Changing provider would change nothing.',
+    {0:'That accepts her fix before you know the cause.',2:'Still planning her fix. Find out what actually happens first.'}],
+   ['Farhan, Head of CX: "Forty percent of our tickets are \'Where is my order?\'"',
+    ['"40% of how many tickets? Since when?"','"Should we hire more support staff?"','"Which courier is the slowest?"'],0,
+    'Right. Get a number and a timeline. That gave us about 1,200 tickets a week, and led to the ShipFast timeout log line.',
+    {1:'That\'s a fix, and probably not the right one.',2:'That assumes the courier is the problem. Ask for the number first.'}]
+  ].forEach(function(p){
+    var d=el('div','pick');d.innerHTML='<blockquote>'+p[0]+'</blockquote>';P.appendChild(d);
+    var c=choice(d,'Your first question?',p[1],p[2],p[3],p[4]);c.style.border='0';c.style.padding='0';c.style.margin='0';
+  });
+
+  /* click stepper */
+  var S=[
+    ['You read the menu and order','She taps Place order on the website','The <b>frontend</b>: what the customer sees and touches.'],
+    ['The waiter carries your order','A <b>request</b> travels over the internet','Her phone is the <b>client</b>. It asks.'],
+    ['The kitchen checks: dish available? right price?','The <b>backend</b> checks: in stock? real price? valid?','The backend makes every decision. It never trusts what the phone sent.'],
+    ['The kitchen takes from the store room','The backend saves the order in the <b>database</b>','The database remembers. The server itself keeps nothing.'],
+    ['The waiter brings the food','The <b>response</b> comes back','Meridian\'s Order Service is the <b>server</b>. It answers.'],
+    ['Food on your table','"Order placed!" on her screen','One ask, one answer: the <b>request/response cycle</b>. Almost the whole internet works like this.']
+  ];
+  var sh=$('#steps'),si=0;
+  S.forEach(function(s){var r=el('div','rowx');r.innerHTML='<div class="cell">'+s[0]+'</div><div class="eq">=</div><div class="cell">'+s[1]+'</div>';sh.appendChild(r)});
+  function paintS(){$$('.rowx',sh).forEach(function(r,i){r.classList.toggle('on',i===si);r.classList.toggle('past',i<si)});$('#stepcap').innerHTML=S[si][2];$('#scount').textContent='Step '+(si+1)+' of '+S.length;$('#sback').disabled=si===0;$('#snext').textContent=si===S.length-1?'Start over':'Next step'}
+  $('#snext').addEventListener('click',function(){si=si===S.length-1?0:si+1;paintS()});
+  $('#sback').addEventListener('click',function(){if(si>0){si--;paintS()}});paintS();
+
+  /* notebook */
+  var T=[
+    ['Three tiers','<p>The three parts of a backend have formal names. Together they are <b>three-tier architecture</b>.</p><pre>Presentation tier  ->  what users see       (website; Module 4 dashboard)\nApplication tier   ->  rules and decisions  (the Order Service)\nData tier          ->  memory               (PostgreSQL)</pre><p>As long as the tiers keep talking the same way, you can change one without touching the others. In Module 4 you build a brand-new dashboard. Only the top tier changes.</p>','Change one tier, keep the others. That\'s the point.'],
+    ['Monolith vs microservices','<p>Two ways to run a store:</p><ul><li><b>Monolith:</b> one big department store. One application does orders, payments and shipping.</li><li><b>Microservices:</b> many small specialist shops. Separate apps that talk over the network.</li></ul><p>Specialist shops can grow and change on their own, but they must keep coordinating. Every call between them can be slow or fail.</p><p>Meridian has four engineers and a deadline. Six services means six things to deploy, six things that can go down, and more places where one system waits on another: exactly Meridian\'s problem today.</p>','v2 starts as one well-organised service. Split a part out only when a real need appears.'],
+    ['API = a contract','<p>An ATM has fixed buttons. You don\'t know how the bank works inside, and you don\'t need to. That fixed set of things you can ask for is an API.</p><pre>API = a contract between two systems\n  - what you can ask for\n  - how to ask for it\n  - what you get back</pre><p>If Cartwave renames <code>total_price</code> to <code>current_total_price</code> without warning, Cartwave\'s code still works perfectly. Meridian\'s breaks.</p>','Change a contract without warning and you break everyone who depends on you.'],
+    ['API styles','<div class="tablewrap"><table><tr><th>Style</th><th>Idea</th><th>Use it for</th></tr><tr><td>REST</td><td>Things at addresses, acted on with standard methods; usually JSON</td><td>Most web APIs. Our v2</td></tr><tr><td>GraphQL</td><td>One address; ask for exactly the fields you want</td><td>Mobile screens and dashboards that need lots in one call</td></tr><tr><td>gRPC</td><td>Compact binary messages (Protocol Buffers); strict format agreed up front</td><td>Your own services exchanging thousands of messages a second</td></tr><tr><td>SOAP</td><td>Older, strict XML messages</td><td>Banks, insurance, old enterprise systems. Recognise it</td></tr><tr><td>Webhooks</td><td>They call you, at your URL, when something happens</td><td>PayFlow results, Cartwave orders</td></tr></table></div><p>And Alpenmarkt\'s CSV drop? None of these. It\'s file transfer. As an FDE you work with what the client has.</p>','Webhooks can arrive more than once. Whoever receives them must expect repeats.'],
+    ['HTTP request & response','<p><b>HTTP</b> is the shared language clients and servers use: the agreed rules for asking and answering.</p><pre>REQUEST                             RESPONSE\nMethod   GET                        Status code   200 OK\nPath     /users/octocat             Headers       content-type: application/json\nHeaders  user-agent, accept ...                   x-ratelimit-remaining: 59\nBody     (empty for GET)            Body          { "login": "octocat", ... }</pre><p>Headers are the label on the parcel; the body is what\'s inside. Three you\'ll use all module: <code>Content-Type</code> (format of the body), <code>Authorization</code> (who you are), and rate-limit headers (how many calls you have left).</p>','Request: method, path, headers, sometimes a body. Response: status, headers, usually a body.'],
+    ['Methods','<p>The path says <i>which thing</i>. The method says <i>what to do with it</i>.</p><div class="tablewrap"><table><tr><th>Method</th><th>Means</th><th>Meridian example</th></tr><tr><td>GET</td><td>Read</td><td>See order 104223</td></tr><tr><td>POST</td><td>Create something new</td><td>Place a new order</td></tr><tr><td>PUT</td><td>Replace the whole thing</td><td>Replace the full delivery address</td></tr><tr><td>PATCH</td><td>Change one part</td><td>Change only the phone number</td></tr><tr><td>DELETE</td><td>Remove</td><td>Remove a saved address</td></tr></table></div>','Method = verb. Path = noun.'],
+    ['Status codes','<pre>1xx  Wait, still working      (rare)\n2xx  Done, it worked          200 OK, 201 Created, 202 Accepted, 204 No Content\n3xx  Go somewhere else        301 Moved Permanently, 304 Not Modified\n4xx  You made a mistake       400, 401 Who are you?, 403 Not allowed, 404,\n                              409 Conflict, 422 Invalid data, 429 Too Many Requests\n5xx  We made a mistake        500, 502/503 Service down, 504 Took too long</pre><p>Retrying matters. A <code>503</code> from ShipFast may clear in a while: retry later. A <code>400</code> means our request is wrong: sending it again sends the same mistake.</p>','4xx: the caller got it wrong. 5xx: the server got it wrong.'],
+    ['Idempotency','<p><b>Idempotent</b> means doing it once or many times gives the same end result.</p><pre>GET, PUT, DELETE  -> idempotent\nPOST              -> NOT idempotent\nPATCH             -> depends on what it does</pre><p>The double tap: the reply got lost in a tunnel, Asha tapped again, the app sent a second POST, and the server created order 104224. The app must be allowed to retry, so the server must make retries safe. We build that later in the module. Try Lab 1 to feel it.</p>','POST is not idempotent. Retries need the server\'s help.'],
+    ['REST design','<pre>1. Resources    everything is a noun: orders, customers, products\n2. URLs         each thing has an address: /orders, /orders/104223\n3. Methods      HTTP methods are the verbs\n4. JSON         things are sent as JSON\n5. Stateless    every request carries everything needed\n6. Status codes every response says clearly how it went</pre><p>Rules: plural nouns, lower case, IDs in the path, filters in the query (<code>/v1/orders?status=paid&amp;channel=cartwave</code>), <code>/v1</code> so you can change the API later without breaking old users.</p><p>Why <code>POST /v1/orders/{order_id}/cancel</code> and not a PATCH that sets <code>status: cancelled</code>? Karthik\'s cancelled order got shipped because a tool could set any status. A cancel endpoint lets the server check first: already shipped? Then no.</p>','Stateless means any copy of the server can answer any request.'],
+    ['Pagination','<p>4 lakh orders in one response would hang the request and maybe crash the dashboard. So we return one page at a time.</p><pre>Offset:  GET /v1/orders?page=2&amp;per_page=3      skip 3, give me 3\nCursor:  GET /v1/orders?after=104226&amp;limit=3   the 3 after order 104226</pre><p>Offset breaks when new orders arrive between pages: everything shifts, so you see some twice and miss others. That\'s Divya\'s PressShop problem in a sale. A cursor doesn\'t shift. Try Lab 3.</p>','Use a cursor when the list changes while you read it.'],
+    ['Error format','<p>Never return <code>200 OK</code> with an error inside: the caller\'s code will think it worked. Correct status code first, then one error shape for every error.</p><pre>{\n  "error": {\n    "code": "ORDER_NOT_FOUND",\n    "message": "No order with ID 104223",\n    "request_id": "req_7f3a91"\n  }\n}</pre><p>The <code>request_id</code> lets Farhan\'s support team find the exact request in the logs while the customer is still on the call.</p>','Right status, one shape, a request_id.']
+  ];
+  var th=$('#topics');
+  T.forEach(function(t,i){var b=el('button','',t[0]);b.setAttribute('role','tab');b.addEventListener('click',function(){showT(i)});th.appendChild(b)});
+  function showT(i){$$('button',th).forEach(function(b,j){b.setAttribute('aria-selected',i===j)});$('#topic').innerHTML='<h3>'+T[i][0]+'</h3>'+T[i][1]+'<div class="take"><b>Takeaway.</b> '+T[i][2]+'</div>'}
+  showT(0);
+
+  /* Lab 1: idempotency */
+  var R=[
+    ['GET','/v1/orders/104223','read'],
+    ['PUT','/v1/orders/104223/address','put'],
+    ['DELETE','/v1/orders/104222','del'],
+    ['POST','/v1/orders','post']
+  ];
+  var rsel=3,sent=0,rows,nextNo;
+  var addr='12 MG Road, Pune';
+  function resetDb(){rows=[{no:104222,cust:'Ravi K',status:'paid',addr:'4 Park St, Kolkata',cls:''},{no:104223,cust:'Asha Rao',status:'paid',addr:'7 FC Road, Pune',cls:''}];nextNo=104224;sent=0;paintDb();$('#dblog').textContent='';$('#idfb').textContent='';$('#sent').textContent='Sent 0 times'}
+  function paintDb(){var tb=$('#dbrows');tb.innerHTML='';var live=0;rows.forEach(function(r){var tr=el('tr',r.cls);tr.innerHTML='<td>'+r.no+'</td><td>'+r.cust+'</td><td>'+r.status+'</td><td>'+r.addr+'</td>';tb.appendChild(tr);if(r.cls!=='gone')live++});$('#dbcount').textContent=live+' rows'}
+  var rq=$('#reqs');
+  R.forEach(function(r,i){var b=el('button','req','<span class="m '+r[0]+'">'+r[0]+'</span><span>'+r[1]+'</span>');b.addEventListener('click',function(){rsel=i;$$('.req',rq).forEach(function(x,j){x.classList.toggle('sel',j===i)});resetDb()});rq.appendChild(b)});
+  $$('.req',rq)[3].classList.add('sel');
+  $('#send').addEventListener('click',function(){
+    sent++;rows.forEach(function(r){if(r.cls!=='gone')r.cls=''});
+    var k=R[rsel][2],msg;
+    if(k==='read'){msg='200 OK · returned order 104223. Nothing changed.'}
+    if(k==='put'){var r=rows[1];if(r.addr!==addr){r.addr=addr;r.cls='chg';msg='200 OK · address replaced.'}else msg='200 OK · address replaced with the same value. Same end result.'}
+    if(k==='del'){var d=rows[0];if(d.cls!=='gone'){d.cls='gone';msg='204 No Content · order 104222 removed.'}else msg='404 Not Found · already gone. The database looks the same as after the first call.'}
+    if(k==='post'){rows.push({no:nextNo,cust:'Asha Rao',status:'paid',addr:'7 FC Road, Pune',cls:'new'});msg='201 Created · new order '+nextNo+'.';nextNo++}
+    paintDb();$('#dblog').textContent='→ '+R[rsel][0]+' '+R[rsel][1]+'   ← '+msg;
+    $('#sent').textContent='Sent '+sent+(sent===1?' time':' times');
+    var fb=$('#idfb');
+    if(sent>=3){if(k==='post'){fb.className='fb bad';fb.innerHTML='<b>Not idempotent.</b> '+sent+' sends, '+sent+' new orders. This is the double tap.'}else{fb.className='fb good';fb.innerHTML='<b>Idempotent.</b> After the first send, sending again doesn\'t change the end result.'}}
+  });
+  $('#dbreset').addEventListener('click',resetDb);resetDb();
+
+  /* Lab 2: triage */
+  var TR=[
+    ['ShipFast replies 503 Service Unavailable','5xx',1,'The server side is down for now. Wait a bit and try again.'],
+    ['Meridian sends an order with no items. Reply: 422 Invalid data','4xx',0,'Our request is wrong. Sending it again sends the same mistake. Fix the data.'],
+    ['PayFlow replies 201 Created for a new payment','2xx',0,'It worked. Retrying could create a second payment!'],
+    ['GitHub replies 429 Too Many Requests','4xx',1,'We asked too often. Retry, but only after waiting. The response headers often say how long to wait.'],
+    ['Meridian\'s request to ShipFast uses an expired login. Reply: 401','4xx',0,'Retrying with the same expired login fails again. Get a fresh login first, then send.'],
+    ['ShipFast replies 504: it took too long to answer','5xx',1,'The server timed out. Retry later. Careful: the first request may still have gone through.'],
+    ['An old address replies 301 Moved Permanently','3xx',0,'Not a failure. Follow the new address it gives you instead of repeating the same call.']
+  ];
+  var ti=0,fam=null,ret=null;
+  ['2xx','3xx','4xx','5xx'].forEach(function(f){var b=el('button','',f);b.addEventListener('click',function(){fam=f;$$('#tfam button').forEach(function(x){x.classList.toggle('sel',x===b)})});$('#tfam').appendChild(b)});
+  ['Retry later','Don\'t retry as is'].forEach(function(f,i){var b=el('button','',f);b.style.fontFamily='var(--body)';b.addEventListener('click',function(){ret=i===0?1:0;$$('#tretry button').forEach(function(x){x.classList.toggle('sel',x===b)})});$('#tretry').appendChild(b)});
+  function paintT(){fam=null;ret=null;$$('#tri .grp button').forEach(function(x){x.classList.remove('sel')});$('#tscn').textContent=TR[ti][0];$('#tcount').textContent='Reply '+(ti+1)+' of '+TR.length;$('#tfb').textContent=''}
+  $('#tcheck').addEventListener('click',function(){var t=TR[ti],fb=$('#tfb');if(fam===null||ret===null){fb.className='fb bad';fb.textContent='Pick a family and a retry choice first.';return}
+    var ok=fam===t[1]&&ret===t[2];fb.className='fb '+(ok?'good':'bad');fb.innerHTML=(ok?'<b>Correct.</b> ':'<b>Not quite.</b> It\'s '+t[1]+', and '+(t[2]?'retry later':'don\'t retry as is')+'. ')+t[3]});
+  $('#tnext').addEventListener('click',function(){ti=(ti+1)%TR.length;paintT()});paintT();
+
+  /* Lab 3: paging */
+  var mode='offset',list,read,pageNo,lastSeen,arrived;
+  function resetP(){list=[104230,104229,104228,104227,104226,104225,104224,104223,104222];read=[];pageNo=1;lastSeen=null;arrived=[];paintP()}
+  function nextReq(){return mode==='offset'?'GET /v1/orders?page='+pageNo+'&per_page=3':(lastSeen?'GET /v1/orders?after='+lastSeen+'&limit=3':'GET /v1/orders?limit=3')}
+  function paintP(highlight){
+    $('#preq').textContent='Next request: '+nextReq();
+    var pl=$('#plist');pl.innerHTML='';
+    list.forEach(function(n){var c='o';if(arrived.indexOf(n)>-1)c+=' newo';if(highlight&&highlight.indexOf(n)>-1)c+=' page';if(arrived.indexOf(n)>-1&&read.indexOf(n)===-1&&read.length)c+='';pl.appendChild(el('span',c,n))});
+    var rl=$('#pread-lane');rl.innerHTML='';var seen={};
+    read.forEach(function(n){var c='o';if(seen[n])c+=' dupl';seen[n]=1;rl.appendChild(el('span',c,n))});
+    var dups=read.length-Object.keys(seen).length;
+    var oldest=read.length?Math.min.apply(null,read):null;
+    var missed=oldest?list.filter(function(n){return n>=oldest&&!seen[n]&&arrived.indexOf(n)===-1}):[];
+    var waiting=arrived.filter(function(n){return !seen[n]});
+    missed.forEach(function(n){rl.appendChild(el('span','o miss',n+' missed'))});
+    var s='';
+    if(!read.length)s='Press "Read next page" to begin.';
+    else{s='Read '+read.length+' rows · <b>'+dups+' repeated</b> · <b>'+missed.length+' skipped</b>';
+      if(waiting.length)s+=' · new orders '+waiting.join(', ')+(mode==='cursor'?' <i>will be picked up from the top next round</i>':' sit before page 1 and were never asked for');
+      if(mode==='cursor'&&dups===0&&!missed.length)s+=' · <i>no repeats, nothing skipped</i>'}
+    $('#pstat').innerHTML=s;
+  }
+  $('#pread').addEventListener('click',function(){
+    var page;
+    if(mode==='offset'){page=list.slice((pageNo-1)*3,(pageNo-1)*3+3);pageNo++}
+    else{var start=lastSeen?list.indexOf(lastSeen)+1:0;page=list.slice(start,start+3);if(page.length)lastSeen=page[page.length-1]}
+    if(!page.length){$('#pstat').innerHTML='No more orders on this pass. Reset to try again.';return}
+    read=read.concat(page);paintP(page);
+  });
+  $('#pnew').addEventListener('click',function(){var a=list[0]+1,b=list[0]+2;list.unshift(a);list.unshift(b);arrived.push(b,a);paintP()});
+  $('#preset').addEventListener('click',resetP);
+  $$('.seg button').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.mode;$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});resetP()})});
+  resetP();
+
+  /* fix endpoints */
+  var F=[
+    ['POST /createOrder','POST /v1/orders','the method already says "create"'],
+    ['GET /getAllOrders','GET /v1/orders','plural noun, no verb'],
+    ['GET /getOrderById?id=104223','GET /v1/orders/{order_id}','the ID goes in the path'],
+    ['POST /cancelOrder/104223','POST /v1/orders/{order_id}/cancel','a cancel action on one order'],
+    ['GET /v1/Orders/104223/Items','GET /v1/orders/{order_id}/items','lower case, always'],
+    ['GET /v1/orders/paid/cartwave','GET /v1/orders?status=paid&channel=cartwave','filters go in the query']
+  ];
+  var fx=$('#fixes');
+  F.forEach(function(f){var d=el('div','fx');d.innerHTML='<div class="bad">'+f[0]+'</div><input aria-label="Your fix for '+f[0]+'" placeholder="your fix"><button class="btn ghost">Reveal</button><div class="ans">'+f[1].replace(/&/g,'&amp;')+'  <span>· '+f[2]+'</span></div>';
+    $('button',d).addEventListener('click',function(){$('.ans',d).classList.toggle('show')});fx.appendChild(d)});
+
+  /* quiz */
+  var Q=[
+    ['The website checks stock before the Buy button works. Does the backend need to check stock again?',['No, the frontend already checked','Yes, the backend never trusts the frontend','Only on sale days'],1,'Anyone can send a request straight to the server, and two customers can tap at the same moment. The backend must check.'],
+    ['PayFlow tells Meridian a payment succeeded, the moment it happens. Which style is this?',['Polling','gRPC','Webhook'],2,'PayFlow calls Meridian\'s URL when something happens. That\'s a webhook.'],
+    ['Meridian calls ShipFast and gets 400 Bad Request. What should it do?',['Retry in a minute','Fix the request; retrying sends the same mistake','Switch couriers'],1,'4xx means the caller got something wrong.'],
+    ['Which method is NOT idempotent?',['PUT','DELETE','POST'],2,'Each POST creates something new. Two taps, two orders.'],
+    ['Meridian reads PressShop page by page with ?page=N while new orders keep arriving. What goes wrong?',['Nothing','Some orders repeat and some are skipped','The server crashes'],1,'New orders shift the list, so skip-N lands in the wrong place. A cursor fixes it.'],
+    ['Why does v2 start as one service instead of six?',['Microservices are always bad','Fewer things to deploy and fewer network calls that can be slow or fail','FastAPI can\'t do microservices'],1,'Meridian\'s pain is systems waiting on each other. More services means more of that.']
+  ];
+  var got={},qz=$('#quiz');
+  Q.forEach(function(q,qi){choice(qz,(qi+1)+'. '+q[0],q[1],q[2],'<b>Correct.</b> '+q[3],null,function(ok){got[qi]=ok;var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length})});
+
+  /* reflection */
+  var K='fde-m3-c1-postread-refl',ta=$('#refl');
+  try{ta.value=localStorage.getItem(K)||''}catch(e){}
+  var t;ta.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){try{localStorage.setItem(K,ta.value);$('#saved').textContent='Saved in this browser'}catch(e){$('#saved').textContent='Couldn\'t save here. Copy your answer somewhere safe.'}},400)});
+})();
+</script>
+</body>
+</html>

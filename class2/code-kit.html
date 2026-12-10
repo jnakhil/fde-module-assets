@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 2 code kit</title>
+<meta name="claude:search" content="Code kit for Module 3 Class 2, Hello FastAPI. Every code snippet and terminal command from the lecture script, in teaching order, each with a Copy button, plus the complete final main.py of the Meridian order service. Like a snippet library or cheat sheet for the live coding.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tidy instructor's snippet binder
+   IDEA: the lecture's code, in the order it's taught, ready to paste
+   PICTURE: the final main.py first, then one card per snippet
+   COLOUR and TYPE: the animations' ice and ink with hot pink; Space Grotesk headings, monospace code
+   LAYOUT: one column, sticky part links on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--codebg:light-dark(#f4fafc,#082837)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{color:var(--mut);margin:8px 0 0;max-width:68ch}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0;margin:10px 0 6px;background:var(--bg)}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:600 14px Inter,sans-serif}
+@media(min-width:900px){.scroll{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:72px}
+section{margin-top:34px}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:12px}
+.snip{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.snip.final{border:2px solid var(--acc)}
+.sh{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.sh h3{font-size:17px;flex:1 1 220px}
+.k{font:600 12px Inter,sans-serif;border-radius:6px;padding:3px 8px;color:var(--card)}
+.k.python{background:var(--teal)}.k.bash{background:var(--mut)}
+.cp{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+.cp.done{background:var(--acc);color:#fff}
+.cp:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+pre{margin:0;overflow-x:auto;background:var(--codebg);border-top:1px solid var(--line);padding:14px 16px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Class 2 code kit: Hello FastAPI</h1>
+<p>Every snippet and command from the Class 2 script, in the order it is taught. Press Copy and paste it into your editor or terminal. Tested with Python 3.13, FastAPI 0.165, Pydantic 2.14.</p>
+</header>
+<nav class="scroll" aria-label="Parts"><a href="#final">Final main.py</a><a href="#p1">Part 1</a><a href="#p2">Part 2</a><a href="#p3">Part 3</a><a href="#p4">Part 4</a><a href="#p5">Part 5</a><a href="#p6">Part 6</a><a href="#p7">Part 7</a><a href="#p9">Part 9</a></nav>
+
+<section id="final"><h2>The complete main.py at the end of class</h2>
+<p class="note">Share this with learners after class. Run it with: fastapi dev main.py</p>
+<article class="snip final"><div class="sh"><span class="k python">Python</span><h3>main.py (complete, 180 lines)</h3><button class="cp" data-for="c45">Copy</button></div><pre id="c45">from datetime import datetime, timezone
+from enum import Enum
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+app = FastAPI(title=&quot;Meridian Order Service v2&quot;, version=&quot;0.1.0&quot;)
+
+# ---------- in-memory &quot;database&quot; ----------
+CATALOG = {&quot;SNK-WHT-42&quot;: 4999, &quot;TEE-BLK-M&quot;: 799, &quot;CAP-RED&quot;: 499}
+ORDERS: dict[int, dict] = {}
+next_id = 104223
+
+
+# ---------- models ----------
+class Channel(str, Enum):
+    website = &quot;website&quot;
+    cartwave = &quot;cartwave&quot;
+    pressshop = &quot;pressshop&quot;
+    alpenmarkt = &quot;alpenmarkt&quot;
+
+
+class Address(BaseModel):
+    line1: str = Field(min_length=3, max_length=200)
+    city: str = Field(min_length=2)
+    pincode: str = Field(pattern=r&quot;^[1-9][0-9]{5}$&quot;)
+
+
+class OrderItem(BaseModel):
+    sku: str
+    quantity: int = Field(gt=0, le=10)
+
+
+class OrderCreate(BaseModel):
+    customer_email: EmailStr
+    channel: Channel
+    items: list[OrderItem] = Field(min_length=1)
+    shipping_address: Address
+
+    @field_validator(&quot;items&quot;)
+    @classmethod
+    def no_duplicate_skus(cls, items):
+        skus = [i.sku for i in items]
+        if len(skus) != len(set(skus)):
+            raise ValueError(&quot;same SKU appears twice; send one line with a higher quantity&quot;)
+        return items
+
+
+class AddressUpdate(BaseModel):
+    shipping_address: Address
+
+
+class OrderOut(BaseModel):
+    order_id: int
+    status: str
+    channel: Channel
+    customer_email: EmailStr
+    items: list[OrderItem]
+    shipping_address: Address
+    total: int
+    created_at: datetime
+
+
+# ---------- one error format ----------
+class OrderNotFound(Exception):
+    def __init__(self, order_id: int):
+        self.order_id = order_id
+
+
+def error_body(code: str, message: str, details=None):
+    body = {&quot;error&quot;: {&quot;code&quot;: code, &quot;message&quot;: message, &quot;request_id&quot;: f&quot;req_{uuid4().hex[:6]}&quot;}}
+    if details is not None:
+        body[&quot;error&quot;][&quot;details&quot;] = details
+    return body
+
+
+@app.exception_handler(OrderNotFound)
+def order_not_found_handler(request: Request, exc: OrderNotFound):
+    return JSONResponse(status_code=404, content=error_body(&quot;ORDER_NOT_FOUND&quot;, f&quot;No order with ID {exc.order_id}&quot;))
+
+
+CODES = {404: &quot;NOT_FOUND&quot;, 405: &quot;METHOD_NOT_ALLOWED&quot;, 409: &quot;CONFLICT&quot;, 422: &quot;UNPROCESSABLE&quot;}
+
+
+@app.exception_handler(StarletteHTTPException)
+def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)
+    return JSONResponse(status_code=exc.status_code, content=error_body(code, str(exc.detail)))
+
+
+@app.exception_handler(RequestValidationError)
+def validation_handler(request: Request, exc: RequestValidationError):
+    details = [{&quot;field&quot;: &quot;.&quot;.join(str(p) for p in e[&quot;loc&quot;]), &quot;problem&quot;: e[&quot;msg&quot;]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content=error_body(&quot;VALIDATION_FAILED&quot;, &quot;Request has invalid fields&quot;, details))
+
+
+def get_or_404(order_id: int) -&gt; dict:
+    order = ORDERS.get(order_id)
+    if order is None:
+        raise OrderNotFound(order_id)
+    return order
+
+
+# ---------- endpoints ----------
+@app.get(&quot;/&quot;)
+def hello():
+    return {&quot;message&quot;: &quot;Hello, Meridian!&quot;}
+
+
+@app.post(&quot;/v1/orders&quot;, response_model=OrderOut, status_code=201)
+def create_order(order: OrderCreate):
+    global next_id
+    unknown = [i.sku for i in order.items if i.sku not in CATALOG]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f&quot;Unknown SKU: {unknown[0]}&quot;)
+    total = sum(CATALOG[i.sku] * i.quantity for i in order.items)
+    record = {
+        &quot;order_id&quot;: next_id,
+        &quot;status&quot;: &quot;placed&quot;,
+        **order.model_dump(),
+        &quot;total&quot;: total,
+        &quot;created_at&quot;: datetime.now(timezone.utc),
+        &quot;fraud_score&quot;: 0.12,
+        &quot;internal_note&quot;: &quot;VIP customer, check stock manually&quot;,
+    }
+    ORDERS[next_id] = record
+    next_id += 1
+    return record
+
+
+@app.get(&quot;/v1/orders&quot;, response_model=list[OrderOut])
+def list_orders(
+    status: str | None = None,
+    channel: Channel | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    result = list(ORDERS.values())
+    if status:
+        result = [o for o in result if o[&quot;status&quot;] == status]
+    if channel:
+        result = [o for o in result if o[&quot;channel&quot;] == channel]
+    return result[:limit]
+
+
+@app.get(&quot;/v1/orders/{order_id}&quot;, response_model=OrderOut)
+def get_order(order_id: int):
+    return get_or_404(order_id)
+
+
+@app.get(&quot;/v1/orders/{order_id}/items&quot;, response_model=list[OrderItem])
+def get_order_items(order_id: int):
+    return get_or_404(order_id)[&quot;items&quot;]
+
+
+@app.patch(&quot;/v1/orders/{order_id}&quot;, response_model=OrderOut)
+def update_address(order_id: int, update: AddressUpdate):
+    order = get_or_404(order_id)
+    if order[&quot;status&quot;] != &quot;placed&quot;:
+        raise HTTPException(status_code=409, detail=&quot;Address can be changed only while the order is placed&quot;)
+    order[&quot;shipping_address&quot;] = update.shipping_address.model_dump()
+    return order
+
+
+@app.post(&quot;/v1/orders/{order_id}/cancel&quot;, response_model=OrderOut)
+def cancel_order(order_id: int):
+    order = get_or_404(order_id)
+    if order[&quot;status&quot;] == &quot;shipped&quot;:
+        raise HTTPException(status_code=409, detail=&quot;Order already shipped; cannot cancel&quot;)
+    order[&quot;status&quot;] = &quot;cancelled&quot;
+    return order
+
+
+@app.delete(&quot;/v1/orders/{order_id}&quot;, status_code=204)
+def delete_order(order_id: int):
+    get_or_404(order_id)
+    del ORDERS[order_id]</pre></article>
+</section>
+<section id="p1"><h2>Part 1 · Why a framework? Let&#x27;s first do it by hand</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The naive server (naive_server.py, port 8001)</h3><button class="cp" data-for="c1">Copy</button></div><pre id="c1">import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+ORDERS = {104223: {&quot;order_id&quot;: 104223, &quot;status&quot;: &quot;placed&quot;, &quot;total&quot;: 4999}}
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):                                   # called for every GET request
+        parts = self.path.strip(&quot;/&quot;).split(&quot;/&quot;)         # &quot;/v1/orders/104223&quot; -&gt; [&quot;v1&quot;,&quot;orders&quot;,&quot;104223&quot;]
+        if len(parts) == 3 and parts[0] == &quot;v1&quot; and parts[1] == &quot;orders&quot;:
+            order = ORDERS.get(int(parts[2]))           # text &quot;104223&quot; -&gt; number 104223
+            body = json.dumps(order).encode()           # Python dict -&gt; JSON text -&gt; bytes
+            self.send_response(200)                     # status line
+            self.send_header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+            self.end_headers()
+            self.wfile.write(body)                      # send the body
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+HTTPServer((&quot;127.0.0.1&quot;, 8001), Handler).serve_forever()   # open port 8001, use Handler, wait forever</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c2">Copy</button></div><pre id="c2">curl -i http://127.0.0.1:8001/v1/orders/104223</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c3">Copy</button></div><pre id="c3">curl -i http://127.0.0.1:8001/v1/orders/999</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c4">Copy</button></div><pre id="c4">curl -i http://127.0.0.1:8001/v1/orders/abc</pre></article></section><section id="p2"><h2>Part 2 · Server vs app: WSGI, ASGI and uvicorn</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The one line that hides the network work</h3><button class="cp" data-for="c5">Copy</button></div><pre id="c5">HTTPServer((&quot;127.0.0.1&quot;, 8001), Handler).serve_forever()</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Optional: a slow path to show one-request-at-a-time</h3><button class="cp" data-for="c6">Copy</button></div><pre id="c6">import time
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == &quot;/slow&quot;:
+            time.sleep(5)           # pretend we are waiting for ShipFast
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b&quot;done\n&quot;)</pre></article></section><section id="p3"><h2>Part 3 · Setup and the first endpoint</h2><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Create the virtual environment and install FastAPI</h3><button class="cp" data-for="c7">Copy</button></div><pre id="c7">python3 -m venv .venv                 # create the box (needs Python 3.11 or newer)
+source .venv/bin/activate             # macOS / Linux: open the box
+.venv\Scripts\activate                # Windows: open the box
+pip install &quot;fastapi[standard]&quot;       # install FastAPI with its standard extras</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Hello, Meridian (main.py)</h3><button class="cp" data-for="c8">Copy</button></div><pre id="c8">from fastapi import FastAPI
+
+app = FastAPI(title=&quot;Meridian Order Service v2&quot;, version=&quot;0.1.0&quot;)
+
+@app.get(&quot;/&quot;)
+def hello():
+    return {&quot;message&quot;: &quot;Hello, Meridian!&quot;}</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c9">Copy</button></div><pre id="c9">fastapi dev main.py</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c10">Copy</button></div><pre id="c10">curl -i http://127.0.0.1:8000/</pre></article></section><section id="p4"><h2>Part 4 · Path and query parameters</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Two sample orders in the in-memory store</h3><button class="cp" data-for="c11">Copy</button></div><pre id="c11">ORDERS = {
+    104223: {&quot;order_id&quot;: 104223, &quot;status&quot;: &quot;placed&quot;,  &quot;channel&quot;: &quot;website&quot;,  &quot;total&quot;: 4999},
+    104224: {&quot;order_id&quot;: 104224, &quot;status&quot;: &quot;shipped&quot;, &quot;channel&quot;: &quot;cartwave&quot;, &quot;total&quot;: 1598},
+}
+
+@app.get(&quot;/v1/orders/{order_id}&quot;)
+def get_order(order_id):
+    return ORDERS.get(order_id)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Get one order, with a type hint</h3><button class="cp" data-for="c12">Copy</button></div><pre id="c12">@app.get(&quot;/v1/orders/{order_id}&quot;)
+def get_order(order_id: int):
+    return ORDERS.get(order_id)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>List orders with query filters</h3><button class="cp" data-for="c13">Copy</button></div><pre id="c13">@app.get(&quot;/v1/orders&quot;)
+def list_orders(status: str | None = None, channel: str | None = None, limit: int = 20):
+    result = list(ORDERS.values())                  # all orders, as a list
+    if status:
+        result = [o for o in result if o[&quot;status&quot;] == status]
+    if channel:
+        result = [o for o in result if o[&quot;channel&quot;] == channel]
+    return result[:limit]                           # only the first `limit` orders</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Rules on the limit query parameter</h3><button class="cp" data-for="c14">Copy</button></div><pre id="c14">from fastapi import Query
+
+limit: int = Query(default=20, ge=1, le=100)    # ge = greater than or equal, le = less than or equal</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c15">Copy</button></div><pre id="c15">curl -i &quot;http://127.0.0.1:8000/v1/orders?limit=0&quot;</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The Channel enum, and the new list_orders signature line</h3><button class="cp" data-for="c16">Copy</button></div><pre id="c16">from enum import Enum
+
+class Channel(str, Enum):          # str = each value is also a normal string
+    website = &quot;website&quot;
+    cartwave = &quot;cartwave&quot;
+    pressshop = &quot;pressshop&quot;
+    alpenmarkt = &quot;alpenmarkt&quot;
+
+def list_orders(status: str | None = None, channel: Channel | None = None, limit: int = Query(default=20, ge=1, le=100)):</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The stats endpoint (watch where you put it!)</h3><button class="cp" data-for="c17">Copy</button></div><pre id="c17">@app.get(&quot;/v1/orders/stats&quot;)
+def order_stats():
+    return {&quot;count&quot;: len(ORDERS)}</pre></article></section><section id="p5"><h2>Part 5 · Request bodies: from an if-else pile to Pydantic</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Step 1: accept any JSON as a dict</h3><button class="cp" data-for="c18">Copy</button></div><pre id="c18">@app.post(&quot;/v1/orders&quot;)
+def create_order(order: dict):
+    return order</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c19">Copy</button></div><pre id="c19">curl -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; \
+    -d &#x27;{&quot;sku&quot;: &quot;CAP-RED&quot;, &quot;quantity&quot;: -5, &quot;price&quot;: 1}&#x27;</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Step 2: the if-else pile (paste, don&#x27;t type)</h3><button class="cp" data-for="c20">Copy</button></div><pre id="c20">@app.post(&quot;/v1/orders&quot;)
+def create_order(order: dict):
+    if &quot;customer_email&quot; not in order or &quot;@&quot; not in order[&quot;customer_email&quot;]:
+        return {&quot;error&quot;: &quot;bad email&quot;}
+    if order.get(&quot;channel&quot;) not in [&quot;website&quot;, &quot;cartwave&quot;, &quot;pressshop&quot;, &quot;alpenmarkt&quot;]:
+        return {&quot;error&quot;: &quot;bad channel&quot;}
+    if not order.get(&quot;items&quot;):
+        return {&quot;error&quot;: &quot;no items&quot;}
+    for item in order[&quot;items&quot;]:
+        if not isinstance(item.get(&quot;quantity&quot;), int) or item[&quot;quantity&quot;] &lt;= 0:
+            return {&quot;error&quot;: &quot;bad quantity&quot;}
+    addr = order.get(&quot;shipping_address&quot;) or {}
+    pin = str(addr.get(&quot;pincode&quot;, &quot;&quot;))
+    if len(pin) != 6 or not pin.isdigit():
+        return {&quot;error&quot;: &quot;bad pincode&quot;}
+    # ... and still more: city, address line, SKU, email domain, maximum quantity ...
+    return order</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Step 3: the OrderItem model</h3><button class="cp" data-for="c21">Copy</button></div><pre id="c21">from pydantic import BaseModel, Field
+
+class OrderItem(BaseModel):
+    sku: str
+    quantity: int = Field(gt=0, le=10)      # gt = greater than, le = less than or equal</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Address and OrderCreate models, and the endpoint</h3><button class="cp" data-for="c22">Copy</button></div><pre id="c22">from pydantic import EmailStr
+
+class Address(BaseModel):
+    line1: str = Field(min_length=3, max_length=200)
+    city: str = Field(min_length=2)
+    pincode: str = Field(pattern=r&quot;^[1-9][0-9]{5}$&quot;)   # 6 digits, can&#x27;t start with 0
+
+class OrderCreate(BaseModel):
+    customer_email: EmailStr
+    channel: Channel                       # the Enum we wrote for the list filter
+    items: list[OrderItem] = Field(min_length=1)
+    shipping_address: Address              # a model inside a model
+
+@app.post(&quot;/v1/orders&quot;)
+def create_order(order: OrderCreate):
+    return order</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Prices come from our side</h3><button class="cp" data-for="c23">Copy</button></div><pre id="c23">CATALOG = {&quot;SNK-WHT-42&quot;: 4999, &quot;TEE-BLK-M&quot;: 799, &quot;CAP-RED&quot;: 499}   # Meridian&#x27;s real prices
+
+total = sum(CATALOG[i.sku] * i.quantity for i in order.items)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>A validator for duplicate SKUs</h3><button class="cp" data-for="c24">Copy</button></div><pre id="c24">from pydantic import field_validator
+
+class OrderCreate(BaseModel):
+    ...
+    @field_validator(&quot;items&quot;)             # run this check on the &quot;items&quot; field
+    @classmethod                          # Pydantic needs this line; just write it as it is
+    def no_duplicate_skus(cls, items):
+        skus = [i.sku for i in items]
+        if len(skus) != len(set(skus)):   # a set removes duplicates; if the size changes, there was a duplicate
+            raise ValueError(&quot;same SKU appears twice; send one line with a higher quantity&quot;)
+        return items</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Create the order, for real</h3><button class="cp" data-for="c25">Copy</button></div><pre id="c25">from datetime import datetime, timezone
+
+ORDERS: dict[int, dict] = {}   # start empty: the two hand-written orders have no email or address
+next_id = 104223
+
+@app.post(&quot;/v1/orders&quot;)
+def create_order(order: OrderCreate):
+    global next_id                         # we change next_id, which lives outside the function
+    total = sum(CATALOG[i.sku] * i.quantity for i in order.items)
+    record = {
+        &quot;order_id&quot;: next_id,
+        &quot;status&quot;: &quot;placed&quot;,
+        **order.model_dump(),              # copy all the order&#x27;s fields into this dict
+        &quot;total&quot;: total,
+        &quot;created_at&quot;: datetime.now(timezone.utc),
+        &quot;fraud_score&quot;: 0.12,               # internal: from Meridian&#x27;s fraud check
+        &quot;internal_note&quot;: &quot;VIP customer, check stock manually&quot;,   # internal: for staff only
+    }
+    ORDERS[next_id] = record
+    next_id += 1
+    return record</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>The order with four mistakes, as a ready curl command</h3><button class="cp" data-for="c26">Copy</button></div><pre id="c26">curl -i -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;customer_email&quot;: &quot;asha@&quot;, &quot;channel&quot;: &quot;flipkart&quot;, &quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;, &quot;quantity&quot;: -2}], &quot;shipping_address&quot;: {&quot;line1&quot;: &quot;12 MG Road&quot;, &quot;city&quot;: &quot;Bengaluru&quot;, &quot;pincode&quot;: &quot;56001&quot;}}&#x27;</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>A correct order, as a ready curl command</h3><button class="cp" data-for="c27">Copy</button></div><pre id="c27">curl -i -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;customer_email&quot;: &quot;asha@mail.in&quot;, &quot;channel&quot;: &quot;website&quot;, &quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;, &quot;quantity&quot;: 1}], &quot;shipping_address&quot;: {&quot;line1&quot;: &quot;12 MG Road&quot;, &quot;city&quot;: &quot;Bengaluru&quot;, &quot;pincode&quot;: &quot;560001&quot;}}&#x27;</pre></article></section><section id="p6"><h2>Part 6 · What goes out: response models and status codes</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The response model</h3><button class="cp" data-for="c28">Copy</button></div><pre id="c28">class OrderOut(BaseModel):
+    order_id: int
+    status: str
+    channel: Channel
+    customer_email: EmailStr
+    items: list[OrderItem]
+    shipping_address: Address
+    total: int
+    created_at: datetime
+
+@app.post(&quot;/v1/orders&quot;, response_model=OrderOut)
+def create_order(order: OrderCreate):
+    ...
+    return record            # we still return the full dict, with fraud_score inside</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>201 Created for POST (replace the decorator line)</h3><button class="cp" data-for="c29">Copy</button></div><pre id="c29">@app.post(&quot;/v1/orders&quot;, response_model=OrderOut, status_code=201)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>DELETE with 204</h3><button class="cp" data-for="c30">Copy</button></div><pre id="c30">@app.delete(&quot;/v1/orders/{order_id}&quot;, status_code=204)
+def delete_order(order_id: int):
+    del ORDERS[order_id]</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c31">Copy</button></div><pre id="c31">curl -i -X DELETE http://127.0.0.1:8000/v1/orders/104225</pre></article></section><section id="p7"><h2>Part 7 · Errors done properly</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>get_or_404 with HTTPException</h3><button class="cp" data-for="c32">Copy</button></div><pre id="c32">from fastapi import HTTPException
+
+def get_or_404(order_id: int) -&gt; dict:
+    order = ORDERS.get(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail=&quot;Order not found&quot;)
+    return order
+
+@app.get(&quot;/v1/orders/{order_id}&quot;, response_model=OrderOut)
+def get_order(order_id: int):
+    return get_or_404(order_id)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c33">Copy</button></div><pre id="c33">curl -i http://127.0.0.1:8000/v1/orders/999</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Reject unknown SKUs</h3><button class="cp" data-for="c34">Copy</button></div><pre id="c34">unknown = [i.sku for i in order.items if i.sku not in CATALOG]
+if unknown:
+    raise HTTPException(status_code=422, detail=f&quot;Unknown SKU: {unknown[0]}&quot;)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Cancel, with 409 for shipped orders</h3><button class="cp" data-for="c35">Copy</button></div><pre id="c35">@app.post(&quot;/v1/orders/{order_id}/cancel&quot;, response_model=OrderOut)
+def cancel_order(order_id: int):
+    order = get_or_404(order_id)
+    if order[&quot;status&quot;] == &quot;shipped&quot;:
+        raise HTTPException(status_code=409, detail=&quot;Order already shipped; cannot cancel&quot;)
+    order[&quot;status&quot;] = &quot;cancelled&quot;
+    return order</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Our own exception and its handler</h3><button class="cp" data-for="c36">Copy</button></div><pre id="c36">from uuid import uuid4
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+class OrderNotFound(Exception):              # our own exception type
+    def __init__(self, order_id: int):
+        self.order_id = order_id
+
+def error_body(code: str, message: str, details=None):
+    body = {&quot;error&quot;: {&quot;code&quot;: code, &quot;message&quot;: message, &quot;request_id&quot;: f&quot;req_{uuid4().hex[:6]}&quot;}}
+    if details is not None:
+        body[&quot;error&quot;][&quot;details&quot;] = details
+    return body
+
+@app.exception_handler(OrderNotFound)        # &quot;whenever OrderNotFound is raised, call this&quot;
+def order_not_found_handler(request: Request, exc: OrderNotFound):
+    return JSONResponse(status_code=404,
+                        content=error_body(&quot;ORDER_NOT_FOUND&quot;, f&quot;No order with ID {exc.order_id}&quot;))</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c37">Copy</button></div><pre id="c37">curl -i http://127.0.0.1:8000/v1/orders/999999</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Validation errors in our format</h3><button class="cp" data-for="c38">Copy</button></div><pre id="c38">from fastapi.exceptions import RequestValidationError
+
+@app.exception_handler(RequestValidationError)
+def validation_handler(request: Request, exc: RequestValidationError):
+    details = [{&quot;field&quot;: &quot;.&quot;.join(str(p) for p in e[&quot;loc&quot;]), &quot;problem&quot;: e[&quot;msg&quot;]} for e in exc.errors()]
+    return JSONResponse(status_code=422,
+                        content=error_body(&quot;VALIDATION_FAILED&quot;, &quot;Request has invalid fields&quot;, details))</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>A handler for HTTPException (first try)</h3><button class="cp" data-for="c39">Copy</button></div><pre id="c39">CODES = {404: &quot;NOT_FOUND&quot;, 405: &quot;METHOD_NOT_ALLOWED&quot;, 409: &quot;CONFLICT&quot;, 422: &quot;UNPROCESSABLE&quot;}
+
+@app.exception_handler(HTTPException)
+def http_exception_handler(request: Request, exc: HTTPException):
+    code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)        # a short code for each status
+    return JSONResponse(status_code=exc.status_code, content=error_body(code, str(exc.detail)))</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c40">Copy</button></div><pre id="c40">curl -i http://127.0.0.1:8000/nope
+curl -i -X PUT http://127.0.0.1:8000/v1/orders/104223</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>The fix: handle Starlette&#x27;s HTTPException (the parent)</h3><button class="cp" data-for="c41">Copy</button></div><pre id="c41">from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+@app.exception_handler(StarletteHTTPException)   # the parent: also catches FastAPI&#x27;s HTTPException
+def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)
+    return JSONResponse(status_code=exc.status_code, content=error_body(code, str(exc.detail)))</pre></article></section><section id="p9"><h2>Part 9 · Full CRUD, and why memory is not storage</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Change the shipping address (PATCH)</h3><button class="cp" data-for="c42">Copy</button></div><pre id="c42">class AddressUpdate(BaseModel):
+    shipping_address: Address
+
+@app.patch(&quot;/v1/orders/{order_id}&quot;, response_model=OrderOut)
+def update_address(order_id: int, update: AddressUpdate):
+    order = get_or_404(order_id)
+    if order[&quot;status&quot;] != &quot;placed&quot;:
+        raise HTTPException(status_code=409, detail=&quot;Address can be changed only while the order is placed&quot;)
+    order[&quot;shipping_address&quot;] = update.shipping_address.model_dump()
+    return order</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>Order items endpoint</h3><button class="cp" data-for="c43">Copy</button></div><pre id="c43">@app.get(&quot;/v1/orders/{order_id}/items&quot;, response_model=list[OrderItem])
+def get_order_items(order_id: int):
+    return get_or_404(order_id)[&quot;items&quot;]</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal</span><h3>Try it in a second terminal</h3><button class="cp" data-for="c44">Copy</button></div><pre id="c44">curl -i http://127.0.0.1:8000/v1/orders/104223</pre></article></section>
+</div>
+<script>{
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.for).textContent;let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  b.textContent=ok?'Copied':'Select and copy';b.classList.toggle('done',ok);
+  setTimeout(()=>{b.textContent='Copy';b.classList.remove('done')},1800);
+}));
+}</script>
+</body>
+</html>

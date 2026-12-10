@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Pydantic checks a request</title>
+<meta name="claude:search" content="A step-by-step classroom animation for a FastAPI backend class. A JSON body with four mistakes is checked against the OrderCreate model field by field, including nested fields. All four errors are collected into one 422 response and create_order never runs. Use Next, Back or the arrow keys to move through the steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>
+.box.hl2 .b{stroke:var(--teal);stroke-width:3.2}
+.box.dim{opacity:.35;transition:opacity .4s}
+.mono{font:14px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.schema{font:600 15px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.rule{font:13px Inter,sans-serif;fill:var(--mut)}
+.x{font:700 20px Inter,sans-serif;fill:var(--acc)}
+.v{font:700 20px Inter,sans-serif;fill:var(--teal)}
+.ef{font:600 13px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.ep{font:13px Inter,sans-serif;fill:var(--ink)}
+.bad{font:700 21px "Space Grotesk",sans-serif;fill:var(--acc)}
+.okk{font:700 21px "Space Grotesk",sans-serif;fill:var(--teal)}
+.hlrow{fill:var(--soft)}
+</style>
+<header>
+<h1>How Pydantic checks a request</h1>
+<p>Class 2 · Request bodies. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 440" role="img" aria-label="A JSON body with four mistakes is checked against the OrderCreate model field by field, including nested fields. All four errors are collected into one 422 response and create_order never runs.">
+<!-- body -->
+<text class="colh fade" data-s="0-6" x="20" y="40">REQUEST BODY (JSON TEXT)</text><text class="colh fade" data-s="7" x="20" y="40">A CORRECTED REQUEST BODY</text>
+<g class="box" data-c="hl:1"><rect class="b" x="20" y="54" width="320" height="320" rx="14"/></g>
+<rect class="hlrow fade" data-s="2" x="26" y="94" width="308" height="22" rx="4"/>
+<rect class="hlrow fade" data-s="3" x="26" y="126" width="308" height="22" rx="4"/>
+<rect class="hlrow fade" data-s="4" x="26" y="206" width="308" height="22" rx="4"/>
+<rect class="hlrow fade" data-s="5" x="26" y="312" width="308" height="22" rx="4"/>
+<text class="mono" x="34" y="84">{</text>
+<text class="mono fade" data-s="0-6" x="46" y="110">"customer_email": "asha@",</text><text class="mono fade" data-s="7" x="46" y="110">"customer_email": "asha@mail.in",</text>
+<text class="mono fade" data-s="0-6" x="46" y="142">"channel": "flipkart",</text><text class="mono fade" data-s="7" x="46" y="142">"channel": "website",</text>
+<text class="mono" x="46" y="174">"items": [{</text>
+<text class="mono" x="62" y="198">"sku": "SNK-WHT-42",</text>
+<text class="mono fade" data-s="0-6" x="62" y="222">"quantity": -2 }],</text><text class="mono fade" data-s="7" x="62" y="222">"quantity": 2 }],</text>
+<text class="mono" x="46" y="254">"shipping_address": {</text>
+<text class="mono" x="62" y="278">"line1": "12 MG Road",</text>
+<text class="mono" x="62" y="302">"city": "Bengaluru",</text>
+<text class="mono fade" data-s="0-6" x="62" y="328">"pincode": "56001" }</text><text class="mono fade" data-s="7" x="62" y="328">"pincode": "560001" }</text>
+<text class="mono" x="34" y="358">}</text>
+
+<!-- schema -->
+<text class="colh" x="365" y="40">OrderCreate: THE SHAPE, DESCRIBED ONCE</text>
+<g class="box" data-c="hl:2"><rect class="b" x="365" y="54" width="320" height="48" rx="10"/>
+<text class="schema" x="380" y="76">customer_email</text><text class="rule" x="380" y="94">EmailStr</text>
+<text class="x fade" data-s="2-6" x="655" y="86">✗</text><text class="v fade" data-s="7" x="655" y="86">✓</text></g>
+<g class="box" data-c="hl:3"><rect class="b" x="365" y="110" width="320" height="48" rx="10"/>
+<text class="schema" x="380" y="132">channel</text><text class="rule" x="380" y="150">Channel: one of 4 allowed values</text>
+<text class="x fade" data-s="3-6" x="655" y="142">✗</text><text class="v fade" data-s="7" x="655" y="142">✓</text></g>
+<g class="box"><rect class="b" x="365" y="166" width="320" height="48" rx="10"/>
+<text class="schema" x="380" y="188">items</text><text class="rule" x="380" y="206">list[OrderItem], at least 1</text></g>
+<g class="box" data-c="hl:4"><rect class="b" x="405" y="220" width="280" height="48" rx="10"/>
+<text class="schema" x="420" y="242">└ quantity</text><text class="rule" x="420" y="260">int, more than 0, at most 10</text>
+<text class="x fade" data-s="4-6" x="655" y="250">✗</text><text class="v fade" data-s="7" x="655" y="250">✓</text></g>
+<g class="box"><rect class="b" x="365" y="276" width="320" height="48" rx="10"/>
+<text class="schema" x="380" y="298">shipping_address</text><text class="rule" x="380" y="316">Address (a nested model)</text></g>
+<g class="box" data-c="hl:5"><rect class="b" x="405" y="330" width="280" height="48" rx="10"/>
+<text class="schema" x="420" y="352">└ pincode</text><text class="rule" x="420" y="370">6 digits, not starting with 0</text>
+<text class="x fade" data-s="5-6" x="655" y="360">✗</text><text class="v fade" data-s="7" x="655" y="360">✓</text></g>
+
+<!-- results -->
+<text class="colh" x="715" y="40">RESULT</text>
+<g class="fade" data-s="2-6"><text class="ef" x="715" y="76">body.customer_email</text><text class="ep" x="715" y="94">not a valid email address</text></g>
+<g class="fade" data-s="3-6"><text class="ef" x="715" y="124">body.channel</text><text class="ep" x="715" y="142">not one of the 4 channels</text></g>
+<g class="fade" data-s="4-6"><text class="ef" x="715" y="172">body.items.0.quantity</text><text class="ep" x="715" y="190">should be greater than 0</text></g>
+<g class="fade" data-s="5-6"><text class="ef" x="715" y="220">body.shipping_address.pincode</text><text class="ep" x="715" y="238">doesn't match the pattern</text></g>
+<g class="fade" data-s="6"><text class="bad" x="715" y="282">422 · all 4 errors,</text><text class="bad" x="715" y="306">in one response</text></g>
+<g class="fade" data-s="7"><text class="okk" x="715" y="84">All fields valid</text>
+<text class="ep" x="715" y="112">order is now an OrderCreate</text><text class="ep" x="715" y="130">object, with real types:</text>
+<text class="ef" x="715" y="156" style="fill:var(--teal)">order.items[0].quantity → 2</text></g>
+
+<g class="box" data-c="dim:6 hl2:7"><rect class="b" x="715" y="326" width="265" height="56" rx="12"/>
+<text class="schema" x="732" y="350">create_order(order)</text><text class="rule" x="732" y="370">our function</text></g>
+<text class="rule fade" data-s="6" x="715" y="404">never runs: bad data stops at the door</text>
+<text class="rule fade" data-s="7" x="715" y="404">runs only with checked data</text>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+<style>
+.codepanel{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.codehead span{font:600 14px Inter,sans-serif;color:var(--mut)}
+.copybtn{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer}
+.copybtn.done{background:var(--teal);color:var(--card)}
+.codepanel pre{margin:0;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:pre}
+</style>
+<section class="codepanel" aria-label="The models from this animation (paste into main.py)"><div class="codehead"><span>The models from this animation (paste into main.py)</span><button class="copybtn" data-for="code0">Copy code</button></div><pre id="code0">from enum import Enum
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class Channel(str, Enum):
+    website = &quot;website&quot;
+    cartwave = &quot;cartwave&quot;
+    pressshop = &quot;pressshop&quot;
+    alpenmarkt = &quot;alpenmarkt&quot;
+
+
+class OrderItem(BaseModel):
+    sku: str
+    quantity: int = Field(gt=0, le=10)
+
+
+class Address(BaseModel):
+    line1: str = Field(min_length=3, max_length=200)
+    city: str = Field(min_length=2)
+    pincode: str = Field(pattern=r&quot;^[1-9][0-9]{5}$&quot;)
+
+
+class OrderCreate(BaseModel):
+    customer_email: EmailStr
+    channel: Channel
+    items: list[OrderItem] = Field(min_length=1)
+    shipping_address: Address</pre></section>
+</div>
+
+<script>{
+const steps=[
+{t:"A request body arrives",d:"This is the order with four mistakes, sent as JSON text. Next to it is OrderCreate: the shape of an order, described once as a Pydantic model."},
+{t:"Parsing: JSON text to Python data",d:"First, FastAPI reads the JSON text. If the text itself were broken JSON, the request would stop here with a 422."},
+{t:"customer_email: EmailStr",d:"\"asha@\" has nothing after the @. EmailStr rejects it. Pydantic notes the error and keeps going. It does not stop at the first mistake."},
+{t:"channel: Channel",d:"\"flipkart\" is not one of the four allowed channels. Second error noted."},
+{t:"Inside the items list",d:"items is a list of OrderItem models, so Pydantic checks each item too. quantity is -2, not more than 0. The location says exactly where: body.items.0.quantity."},
+{t:"Inside the nested Address",d:"shipping_address is a nested model. Pydantic goes inside it as well. The pincode \"56001\" has only 5 digits. Fourth error."},
+{t:"All four errors, one response",d:"FastAPI returns 422 with all four errors together, each with its exact location. Our create_order function never runs. Bad data stops at the door."},
+{t:"When everything is valid",d:"Send a correct order and every check passes. Our function receives a real OrderCreate object, so order.items[0].quantity is a proper int. Only checked data reaches our code."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+<script>{
+document.querySelectorAll('.copybtn').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.for).textContent;
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';
+    document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  const old=b.textContent;b.textContent=ok?'Copied':'Select the code and copy';b.classList.toggle('done',ok);
+  setTimeout(()=>{b.textContent=old;b.classList.remove('done')},1800);
+}));
+}</script>
+</body>
+</html>

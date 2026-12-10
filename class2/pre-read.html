@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 2 Pre-Read: Ready to Build</title>
+<meta name="claude:search" content="Interactive pre-read for Module 3 Class 2, Hello FastAPI. Learners check their Python version, create a virtual environment, install FastAPI, refresh the bits of Python the class uses, and learn a few words before the live session. Has a practice terminal, flip cards, a quick quiz and a before-class checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 pre-read. Paper-white panels, ink text, teal accents, amber highlights. */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f8; --card:#ffffff; --ink:#0f2530; --muted:#55707c; --line:#d6e1e6;
+  --teal:#0f7f99; --teal-soft:#e2f2f6; --amber:#b86e00; --amber-soft:#fff1d6;
+  --pink:#e0336f; --pink-soft:#fde7ef; --ok:#1d7f4e; --ok-soft:#e1f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#eef3f6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(15,37,48,.06),0 4px 14px rgba(15,37,48,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:112px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body)}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,246,248,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{padding-top:9px;padding-bottom:9px}
+.pct{font-size:13px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.progress>div{height:100%;width:0;background:var(--teal);transition:width .35s ease}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+nav a:hover{color:var(--teal);border-color:var(--teal)}
+nav a.done{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:34px;align-items:center;padding:46px 0 22px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:600}
+.hero h1{font-size:clamp(34px,5.6vw,52px);font-weight:700;letter-spacing:-.02em;margin:10px 0 12px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.lead{font-size:18px;color:var(--muted);margin:0 0 16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:4px 12px;font-size:13.5px;font-weight:500}
+.editor{background:var(--term);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;color:var(--term-ink)}
+.editor .chrome{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#14303b}
+.editor .chrome i{width:10px;height:10px;border-radius:50%;background:#2c5260}
+.editor .chrome span{margin-left:8px;font:12.5px var(--mono);color:#9fb9c3}
+.editor pre{margin:0;padding:16px 18px;font:14px/1.7 var(--mono);white-space:pre;overflow-x:auto}
+.editor .kw{color:#8fd3e6}.editor .st{color:#ffc978}.editor .cm{color:#7f9aa4}.editor .fn{color:#7fd6a5}
+.editor .ask{display:block;padding:0 18px 16px;font:600 14px var(--body);color:#ff9ab8}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:22px 0;box-shadow:var(--shadow)}
+section.card h2{font-size:clamp(23px,3.4vw,28px);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.num{color:var(--teal);font-family:var(--mono);font-size:.7em;vertical-align:.2em;margin-right:8px}
+h3{font-size:18.5px;margin:24px 0 6px}
+.intro{color:var(--muted);margin:4px 0 14px}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout.ok{background:var(--ok-soft);border-color:var(--ok)}
+.callout b.t{display:block;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>*{min-width:0}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfe}
+.box h4{margin:0 0 4px;font-family:var(--display);font-size:16px}
+.do li::marker{content:"✓  ";color:var(--ok)}
+.dont li::marker{content:"–  ";color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--teal-soft);color:var(--ink);font-weight:600}
+.tablewrap{overflow-x:auto}
+.done-row{display:flex;justify-content:flex-end;margin-top:18px}
+.mark{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:7px 16px;font-weight:600;font-size:14px;min-height:40px}
+.mark:hover{border-color:var(--ok);color:var(--ok)}
+.mark.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.codeblock{position:relative;margin:12px 0}
+.codeblock .label{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.codeblock pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.copy{position:absolute;top:28px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.codeblock.nolabel .copy{top:8px}
+.copy:hover{color:var(--teal);border-color:var(--teal)}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font-size:14px;min-height:36px}
+.opt:hover{border-color:var(--teal)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.fb{font-size:14px;margin-top:8px;color:var(--muted);min-height:0}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+.tablist{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
+.tablist button{font-size:14.5px;font-weight:600;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);min-height:38px}
+.tablist button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+kbd{font:600 12.5px var(--mono);background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.check{list-style:none;padding-left:0}
+.check li{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--ok);flex:none}
+.term{background:var(--term);color:var(--term-ink);border-radius:12px;overflow:hidden;margin:14px 0}
+.term .tbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#14303b;font:12px var(--mono);color:#9fb9c3}
+.term .tbar button{background:transparent;border:1px solid #2c5260;color:#9fb9c3;border-radius:6px;padding:2px 8px;font-size:12px}
+.term .out{height:300px;overflow:auto;padding:12px 14px;font:13.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.term .out .pr{color:#7fd6a5} .term .out .er{color:#ff9a9a} .term .out .hd{color:#8fd3e6} .term .out .st{color:#ffc978;font-weight:600} .term .out .dim{color:#7f9aa4}
+.term form{display:flex;gap:8px;align-items:center;border-top:1px solid #23434f;padding:8px 12px}
+.term form span{color:#7fd6a5;font:13.5px var(--mono)}
+.term input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:13.5px var(--mono);outline:none}
+.term .hint{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.term .hint button{background:#14303b;border:1px solid #2c5260;color:#cfe6ee;border-radius:6px;padding:3px 8px;font:12px var(--mono)}
+.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.flip{perspective:900px;height:160px;border:0;background:none;padding:0;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.flip .f{background:var(--card);display:flex;flex-direction:column;justify-content:space-between}
+.flip .f b{font-family:var(--display);font-size:19px}
+.flip .f span{font-size:12.5px;color:var(--muted)}
+.flip .bk{background:var(--ink);color:#e5f1f5;transform:rotateY(180deg);font-size:14px;line-height:1.45;overflow:auto}
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q .opts{flex-direction:column;align-items:stretch}
+.q .opt{border-radius:10px;text-align:left}
+.q pre{margin:6px 0 10px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.score{font-family:var(--mono);font-size:14px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 60px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:30px}
+  .two{grid-template-columns:1fr}
+  .flips{grid-template-columns:1fr 1fr}
+  section.card{padding:20px 18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <p class="pct"><span id="pctText">0 of 6 sections marked done</span><span class="mono">Class 2 · Pre-read</span></p>
+    <div class="progress"><div id="bar"></div></div>
+    <nav id="nav">
+      <a href="#s1">1 Welcome</a><a href="#s2">2 Python 3.11+</a><a href="#s3">3 Your project box</a><a href="#s4">4 Install FastAPI</a><a href="#s5">5 Python warm-up</a><a href="#s6">6 Words &amp; check</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="kicker">FDE Module 3 · Pre-read for Class 2</div>
+    <h1>Ready to <em>build</em></h1>
+    <p class="lead">Last class, we drew Meridian's API on the board. In Class 2 we write it as real, running code. This page gets your laptop ready, so class time goes into building, not installing.</p>
+    <div class="pills"><span class="pill">About a 20-minute read</span><span class="pill">Plus 10–15 minutes of setup</span><span class="pill">Practice terminal inside</span></div>
+  </div>
+  <div class="editor" aria-label="A preview of the kind of code we write in class">
+    <div class="chrome"><i></i><i></i><i></i><span>main.py</span></div>
+<pre><span class="cm"># Class 2: last class's table, as code</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+
+app = FastAPI()
+
+@app.get(<span class="st">"/v1/orders/{order_id}"</span>)
+<span class="kw">def</span> <span class="fn">get_order</span>(order_id):
+    ...</pre>
+    <span class="ask">What's that @ line? How does 104223 get into order_id? Class 2 answers.</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section class="card" id="s1" data-sec="1">
+  <h2><span class="num">01</span>Welcome</h2>
+  <p>In Class 1 you met Meridian Retail and designed the endpoints for its orders, like <code>GET /v1/orders/{order_id}</code>. In Class 2 we start building Meridian's new Order Service, called v2, using a Python tool called <b>FastAPI</b>. You will write the code along with the instructor.</p>
+  <p>Writing code live only works if everyone's laptop is ready. So this page is mostly setup: the right Python version, a separate space for the project, and FastAPI installed. Then a short Python warm-up and a few words you'll hear in class.</p>
+  <div class="two">
+    <div class="box"><h4>You will</h4><ul class="do">
+      <li>Check that you have Python 3.11 or newer</li>
+      <li>Create a project folder with its own virtual environment</li>
+      <li>Install FastAPI and check that it works</li>
+      <li>Warm up the bits of Python we use in class</li>
+      <li>Meet a few new words, gently</li>
+    </ul></div>
+    <div class="box"><h4>You do not need to</h4><ul class="dont">
+      <li>Know FastAPI or any web framework</li>
+      <li>Write any API code yet. That's the class</li>
+      <li>Understand every line of terminal output</li>
+      <li>Memorise anything</li>
+    </ul></div>
+  </div>
+  <div class="callout tip"><b class="t">How to use this page</b>Go in order. Press <b>Mark as done</b> at the end of each section. If a setup step doesn't work within 10 minutes, stop and tell your instructor at the start of class. Setup problems are normal, and we'll sort them out together.</div>
+  <div class="done-row"><button class="mark" data-done="1">Mark as done</button></div>
+</section>
+
+<!-- 2 -->
+<section class="card" id="s2" data-sec="2">
+  <h2><span class="num">02</span>Check your Python: 3.11 or newer</h2>
+  <p class="intro">Setup 1 of 3. The current FastAPI needs Python 3.11 or a newer version.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac</button>
+      <button role="tab" aria-selected="false" data-tab="l">Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>Press the Windows key, type <b>cmd</b>, and open <b>Command Prompt</b>.</li>
+        <li>Run this:
+          <div class="codeblock nolabel"><pre>py --version</pre><button class="copy">Copy</button></div></li>
+        <li>You should see something like <code>Python 3.12.7</code>. The number after <code>3.</code> must be <b>11 or higher</b>.</li>
+      </ol>
+      <div class="callout warn"><b class="t">"py is not recognized", or a version below 3.11?</b>Install Python from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>. On the first screen of the installer, tick <b>Add python.exe to PATH</b>. Then close and reopen Command Prompt and try again.</div>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>Press <kbd>Cmd</kbd>+<kbd>Space</kbd>, type <b>Terminal</b>, and press Enter.</li>
+        <li>Run this:
+          <div class="codeblock nolabel"><pre>python3 --version</pre><button class="copy">Copy</button></div></li>
+        <li>You should see something like <code>Python 3.12.7</code>. The number after <code>3.</code> must be <b>11 or higher</b>.</li>
+      </ol>
+      <div class="callout warn"><b class="t">Older than 3.11?</b>Many Macs come with an older Python. Install a new one from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>, then close and reopen Terminal and run the command again.</div>
+    </div>
+    <div class="tabpanel" data-panel="l">
+      <ol class="steps">
+        <li>Open your terminal (often <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>).</li>
+        <li>Run this:
+          <div class="codeblock nolabel"><pre>python3 --version</pre><button class="copy">Copy</button></div></li>
+        <li>The number after <code>3.</code> must be <b>11 or higher</b>. On Ubuntu or Debian you may also need <code>sudo apt install python3-venv</code> for the next section.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="done-row"><button class="mark" data-done="2">Mark as done</button></div>
+</section>
+
+<!-- 3 -->
+<section class="card" id="s3" data-sec="3">
+  <h2><span class="num">03</span>Your project gets its own box: a virtual environment</h2>
+  <p class="intro">Setup 2 of 3. One separate space for Meridian's code, so it never clashes with anything else on your laptop.</p>
+  <p>Python projects use ready-made code from other people, called <b>packages</b> (FastAPI is one). You install packages with a tool called <b>pip</b>, which comes with Python.</p>
+  <p>Now imagine two projects on your laptop. One needs an old version of a package, the other needs the newest. If both install into the same place, one of them breaks. It's like packing dal and kheer in the same tiffin box.</p>
+  <p>So every project gets its own box. That box is called a <b>virtual environment</b>: a folder that holds the packages for one project only.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac / Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>In Command Prompt, make a project folder and go into it:
+          <div class="codeblock nolabel"><pre>mkdir meridian-v2
+cd meridian-v2</pre><button class="copy">Copy</button></div></li>
+        <li>Create the box (a folder called <code>.venv</code>):
+          <div class="codeblock nolabel"><pre>py -m venv .venv</pre><button class="copy">Copy</button></div></li>
+        <li>Open the box (this is called <b>activating</b> it):
+          <div class="codeblock nolabel"><pre>.venv\Scripts\activate</pre><button class="copy">Copy</button></div></li>
+        <li>You'll see <code>(.venv)</code> at the start of the line. That means the box is open.</li>
+      </ol>
+      <div class="callout warn"><b class="t">Using PowerShell and see "running scripts is disabled"?</b>Use Command Prompt instead, where the command above works. Or ask your instructor in class.</div>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>In Terminal, make a project folder and go into it:
+          <div class="codeblock nolabel"><pre>mkdir meridian-v2
+cd meridian-v2</pre><button class="copy">Copy</button></div></li>
+        <li>Create the box (a folder called <code>.venv</code>):
+          <div class="codeblock nolabel"><pre>python3 -m venv .venv</pre><button class="copy">Copy</button></div></li>
+        <li>Open the box (this is called <b>activating</b> it):
+          <div class="codeblock nolabel"><pre>source .venv/bin/activate</pre><button class="copy">Copy</button></div></li>
+        <li>You'll see <code>(.venv)</code> at the start of the line. That means the box is open.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout tip"><b class="t">Every new terminal starts with the box closed</b>Each time you open a new terminal for this project, go into the <code>meridian-v2</code> folder and run the activate command again. If you ever see "No module named fastapi", this is usually why.</div>
+  <div class="done-row"><button class="mark" data-done="3">Mark as done</button></div>
+</section>
+
+<!-- 4 -->
+<section class="card" id="s4" data-sec="4">
+  <h2><span class="num">04</span>Install FastAPI</h2>
+  <p class="intro">Setup 3 of 3. With the box open, install FastAPI and check it.</p>
+  <div class="codeblock"><div class="label">With (.venv) showing, run</div><pre>pip install "fastapi[standard]"</pre><button class="copy">Copy</button></div>
+  <p><code>fastapi[standard]</code> means FastAPI plus a standard set of helpers that it usually needs. We'll meet each of them in class. Keep the double quotes: on a Mac, the terminal treats square brackets as special, and without quotes the command fails.</p>
+  <p>It downloads for a minute or two. Then check that it worked:</p>
+  <div class="codeblock"><div class="label">Check</div><pre>python -c "import fastapi; print(fastapi.__version__)"</pre><button class="copy">Copy</button></div>
+  <p>You should see a version number like <code>0.165.2</code> or higher. If you see a number, you're ready.</p>
+  <h3>Try it here first, if you like</h3>
+  <p class="muted small">This practice terminal shows what your real one will print. Nothing here touches your computer.</p>
+  <div class="term" aria-label="Practice terminal">
+    <div class="tbar"><span>practice terminal · type a command, or tap a suggestion</span><button id="tclear">Clear</button></div>
+    <div class="out" id="tout"></div>
+    <div class="hint"><button data-cmd="python3 --version">python3 --version</button><button data-cmd="python3 -m venv .venv">python3 -m venv .venv</button><button data-cmd="source .venv/bin/activate">source .venv/bin/activate</button><button data-cmd='pip install "fastapi[standard]"'>pip install "fastapi[standard]"</button><button data-cmd='python -c "import fastapi; print(fastapi.__version__)"'>check version</button><button data-cmd="help">help</button></div>
+    <form id="tform"><span id="tprompt">$</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="Type a command"></form>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>If you see</th><th>Try this</th></tr>
+    <tr><td><code>zsh: no matches found: fastapi[standard]</code></td><td>You missed the double quotes. Copy the command again, with quotes.</td></tr>
+    <tr><td><code>No module named fastapi</code></td><td>The box is closed. Run the activate command from Section 3, then try again.</td></tr>
+    <tr><td><code>requires a different Python</code> or an error mentioning 3.11</td><td>Your Python is too old. Go back to Section 2.</td></tr>
+    <tr><td>Something else in red</td><td>Copy the last few lines and bring them to class. We'll fix it together.</td></tr>
+  </table></div>
+  <div class="done-row"><button class="mark" data-done="4">Mark as done</button></div>
+</section>
+
+<!-- 5 -->
+<section class="card" id="s5" data-sec="5">
+  <h2><span class="num">05</span>Python warm-up</h2>
+  <p class="intro">Five small pieces of Python that come up in class. Predict the answer first, then click.</p>
+  <div id="warm"></div>
+  <div class="callout tip"><b class="t">Rusty? That's fine</b>The class explains every new piece of syntax when it first appears. This warm-up just means the basics won't slow you down.</div>
+  <div class="done-row"><button class="mark" data-done="5">Mark as done</button></div>
+</section>
+
+<!-- 6 -->
+<section class="card" id="s6" data-sec="6">
+  <h2><span class="num">06</span>Words to know, and a quick check</h2>
+  <p class="intro">Eight words you'll hear in Class 2. Click a card to flip it. The class defines each one properly. This is just a first hello.</p>
+  <div class="flips" id="flips"></div>
+  <h3>Quick check</h3>
+  <p class="score" id="score">Score: 0 of 4</p>
+  <div id="quiz"></div>
+  <h3>Before class, if you can</h3>
+  <p class="muted small">Nothing here is a test. These just save time in class.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c1"><label for="c1">Python 3.11 or newer is installed</label></li>
+    <li><input type="checkbox" id="c2"><label for="c2">I have a <code>meridian-v2</code> folder with a <code>.venv</code> inside</label></li>
+    <li><input type="checkbox" id="c3"><label for="c3">The version check printed a FastAPI version number</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4">curl or Postman from Class 1 still works</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5">I have a code editor, like VS Code, and can open the <code>meridian-v2</code> folder in it</label></li>
+  </ul>
+  <div class="callout ok"><b class="t">Something didn't work? That's okay</b>Note what you saw and tell your instructor at the start of class. There's a short break in the middle of class, and setup problems can be fixed then.</div>
+  <div class="callout tip"><b class="t">What happens in Class 2</b>Meridian's support team has found some very strange orders in the database. Orders that should never have been saved. We'll build v2 so that it stops them at the door, and turn last class's endpoint table into a running service on your own laptop.</div>
+  <div class="done-row"><button class="mark" data-done="6">Mark as done</button></div>
+</section>
+
+<footer>FDE Module 3 · Class 2 pre-read · Hello FastAPI</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var KEY='fde-m3-c2-preread', N=6;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  var state=load(); state.done=state.done||{}; state.checks=state.checks||{};
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  function paint(){
+    var n=0;
+    $$('[data-done]').forEach(function(b){var k=b.dataset.done,on=!!state.done[k];b.classList.toggle('on',on);b.textContent=on?'Done ✓':'Mark as done';if(on)n++;
+      var a=$('nav a[href="#s'+k+'"]');if(a)a.classList.toggle('done',on)});
+    $('#pctText').textContent=n+' of '+N+' sections marked done';
+    $('#bar').style.width=(n/N*100)+'%';
+  }
+  $$('[data-done]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.done;state.done[k]=!state.done[k];save(state);paint()})});
+  $$('.check input').forEach(function(c){c.checked=!!state.checks[c.id];c.addEventListener('change',function(){state.checks[c.id]=c.checked;save(state)})});
+  paint();
+
+  /* tabs */
+  $$('[data-tabs]').forEach(function(t){
+    var btns=$$('[role=tab]',t);
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-selected',x===b)});
+      $$('.tabpanel',t).forEach(function(p){p.classList.toggle('active',p.dataset.panel===b.dataset.tab)});
+    })});
+  });
+  if(/Mac/.test(navigator.platform||'')){$$('[data-tabs]').forEach(function(t){var m=$('[data-tab=m]',t);if(m)m.click()})}
+
+  /* copy */
+  $$('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)}
+    try{navigator.clipboard.writeText(t).then(ok,function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })});
+
+  /* practice terminal */
+  var out=$('#tout'),tin=$('#tin'),venv=false,act=false,inst=false;
+  function print(h){out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight}
+  function prompt(){$('#tprompt').textContent=(act?'(.venv) ':'')+'$'}
+  function run(c){
+    var cmd=c.trim();print('<span class="pr">'+(act?'(.venv) ':'')+'$</span> '+esc(cmd));if(!cmd)return;
+    var t=cmd.replace(/\s+/g,' ');
+    if(t==='help'){print('<span class="dim">Try, in order:  python3 --version  ·  python3 -m venv .venv  ·  source .venv/bin/activate  ·  pip install "fastapi[standard]"  ·  python -c "import fastapi; print(fastapi.__version__)"  ·  clear</span>');return}
+    if(t==='clear'){out.innerHTML='';return}
+    if(/^(python3|python|py) (--version|-V)$/.test(t)){print('Python 3.12.7');print('<span class="dim">3.12 is 3.11 or newer. Good.</span>');return}
+    if(/^(python3|python|py) -m venv \.venv$/.test(t)){venv=true;print('<span class="dim">(no output means it worked: a .venv folder now exists)</span>');return}
+    if(t==='source .venv/bin/activate'||t==='.venv\\Scripts\\activate'||t==='.venv/Scripts/activate'){
+      if(!venv){print('<span class="er">No such file or directory: .venv/bin/activate</span>\n<span class="dim">Create the box first: python3 -m venv .venv</span>');return}
+      act=true;prompt();print('<span class="dim">See (.venv) before the $ ? The box is open.</span>');return}
+    if(/^pip install fastapi\[standard\]$/.test(t)){print('<span class="er">zsh: no matches found: fastapi[standard]</span>\n<span class="dim">Add the double quotes: pip install "fastapi[standard]"</span>');return}
+    if(/^pip install ["']fastapi\[standard\]["']$/.test(t)){
+      if(!act){print('<span class="er">Careful: the box is closed, so this would install for the whole laptop.</span>\n<span class="dim">Activate first: source .venv/bin/activate</span>');return}
+      inst=true;print('Collecting fastapi[standard]\n  Downloading fastapi-0.166.0-py3-none-any.whl\nCollecting starlette ...\nCollecting pydantic ...\nCollecting uvicorn[standard] ...\n<span class="dim">...many more lines...</span>\n<span class="st">Successfully installed fastapi-0.166.0 pydantic-2.14.4 starlette-1.10.0 uvicorn-0.56.0 ...</span>');return}
+    if(/^python3? -c ["']import fastapi; ?print\(fastapi\.__version__\)["']$/.test(t)){
+      if(!act){print('<span class="er">ModuleNotFoundError: No module named \'fastapi\'</span>\n<span class="dim">The box is closed. Activate it first.</span>');return}
+      if(!inst){print('<span class="er">ModuleNotFoundError: No module named \'fastapi\'</span>\n<span class="dim">Not installed in this box yet. Run the pip install command.</span>');return}
+      print('0.166.0');print('<span class="dim">A version number. You are ready for class.</span>');return}
+    if(t==='deactivate'){act=false;prompt();print('<span class="dim">Box closed.</span>');return}
+    print('<span class="er">This practice terminal only knows the setup commands. Type help.</span>');
+  }
+  print('<span class="dim">Practice terminal. Type help, or tap the suggestions from left to right.</span>');
+  $('#tform').addEventListener('submit',function(e){e.preventDefault();run(tin.value);tin.value=''});
+  $$('.term .hint button').forEach(function(b){b.addEventListener('click',function(){run(b.dataset.cmd);tin.focus()})});
+  $('#tclear').addEventListener('click',function(){out.innerHTML=''});
+
+  /* warm-up */
+  var W=[
+    ['What does this print?','prices = {"SNK-WHT-42": 4999, "CAP-RED": 499}\nprint(prices.get("TEE-BLK-M"))',['0','None','An error (KeyError)'],1,'dict.get() returns None when the key is missing. prices["TEE-BLK-M"] with square brackets would raise a KeyError instead.'],
+    ['What does this print?','orders = [{"id": 1, "channel": "website"},\n          {"id": 2, "channel": "cartwave"},\n          {"id": 3, "channel": "website"}]\nprint([o["id"] for o in orders if o["channel"] == "website"])',['[1, 3]','[2]','[1, 2, 3]'],0,'A list comprehension with an if keeps only the matching items. We use exactly this to filter orders in class.'],
+    ['What does this print?','items = [3, 5, 9, 12]\nprint(items[:2])',['[3, 5]','[9, 12]','[3, 5, 9]'],0,'items[:2] means "the first 2 items". We use this to return only a limited number of orders.'],
+    ['What does this print?','class Order:\n    def __init__(self, order_id):\n        self.order_id = order_id\n\no = Order(104223)\nprint(o.order_id)',['order_id','104223','An error'],1,'A class bundles data together. self.order_id stores the value on the object, and o.order_id reads it back.'],
+    ['What does this print?','order_id = 104223\nprint(f"No order with ID {order_id}")',['No order with ID {order_id}','No order with ID 104223','An error'],1,'An f-string fills in whatever is inside { }. We use f-strings for error messages.']
+  ];
+  var wm=$('#warm');
+  W.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><pre>'+esc(q[1])+'</pre><div class="opts"></div><div class="fb"></div>';
+    q[2].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[3]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[4]}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Read it once more and try again.'}
+      });$('.opts',d).appendChild(b)});
+    wm.appendChild(d);
+  });
+
+  /* flip cards */
+  var words=[
+    ['Framework','ready-made code for a job','Code that already handles the common work of building an API. You fill in only your business part. FastAPI is one.'],
+    ['Package','code someone else wrote','A bundle of ready-made Python code you install with pip. FastAPI is a package.'],
+    ['Virtual environment','one box per project','A folder of installed packages for one project only, so projects never clash.'],
+    ['localhost','this same computer','A name for your own laptop. Only programs on your laptop can reach it. Also written 127.0.0.1.'],
+    ['Port','a numbered door','One computer runs many programs that talk over the network. Each one listens on its own numbered port, like 8000.'],
+    ['Endpoint','one address of an API','A method plus a path, like GET /v1/orders/104223. You designed these in Class 1.'],
+    ['Validation','checking data at the door','Making sure incoming data follows the rules, like "quantity must be more than 0", before it is saved.'],
+    ['422','"your data is invalid"','A status code in the 4xx family from Class 1, the caller-mistake family. It means: the request was understood, but the data in it breaks the rules.']
+  ];
+  var fl=$('#flips');
+  words.forEach(function(w){var b=document.createElement('button');b.className='flip';b.setAttribute('aria-label',w[0]+': click to see meaning');
+    b.innerHTML='<div class="in"><div class="f"><b>'+w[0]+'</b><span>'+w[1]+'</span><span>Tap to flip ↻</span></div><div class="bk">'+w[2]+'</div></div>';
+    b.addEventListener('click',function(){b.classList.toggle('on')});fl.appendChild(b)});
+
+  /* quiz */
+  var Q=[
+    ['You open a new terminal tomorrow and run your FastAPI project. It says "No module named fastapi". What is the most likely reason?',['FastAPI was uninstalled overnight','The virtual environment isn\'t activated in this new terminal','Python 3.11 is too new'],1,'Every new terminal starts with the box closed. Activate it again.'],
+    ['Why do we create a separate virtual environment for meridian-v2?',['So its packages never clash with other projects','Because FastAPI only runs inside a .venv folder','To make the code run faster'],0,'One box per project. That\'s the whole idea.'],
+    ['On a Mac, pip install fastapi[standard] fails with "no matches found". What fixes it?',['Restarting the laptop','Putting the package name in double quotes','Using Python 2'],1,'The Mac terminal treats [ ] as special. Quotes stop that.'],
+    ['Class 1 recap: a server replies with a status code in the 4xx family, like 422. Whose mistake is it?',['The caller sent invalid data','The server crashed','The network is down'],0,'4xx codes mean the caller got something wrong. 422 says the data broke the rules. Class 2 shows FastAPI sending it.']
+  ];
+  var got={},qz=$('#quiz');
+  function sc2(){var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length}
+  Q.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><div class="opts"></div><div class="fb"></div>';
+    q[1].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[2]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[3];got[qi]=true}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Have another go.';got[qi]=false}
+        sc2();
+      });$('.opts',d).appendChild(b)});
+    qz.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

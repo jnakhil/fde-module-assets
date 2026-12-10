@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory is not storage</title>
+<meta name="claude:search" content="A step-by-step classroom animation for a FastAPI backend class. Four uvicorn workers each have their own ORDERS dictionary. An order created on worker 1 is not found by worker 3, and a restart empties all of them. The fix is one shared database. Use Next, Back or the arrow keys to move through the steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>
+.box.hl2 .b{stroke:var(--acc);stroke-width:3.2}
+.box.hl3 .b{stroke:var(--teal);stroke-width:3.2}
+.mono{font:14px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.monob{font:700 14px ui-monospace,Menlo,Consolas,monospace;fill:var(--teal)}
+.bad{font:700 18px "Space Grotesk",sans-serif;fill:var(--acc)}
+.okk{font:700 18px "Space Grotesk",sans-serif;fill:var(--teal)}
+.db .b{fill:var(--ink);stroke:var(--ink)}.db text{fill:var(--bg)}
+</style>
+<header>
+<h1>Memory is not storage</h1>
+<p>Class 2 · The in-memory problem. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 440" role="img" aria-label="Four uvicorn workers each have their own ORDERS dictionary. An order created on worker 1 is not found by worker 3, and a restart empties all of them. The fix is one shared database.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<g class="box"><rect class="b" x="20" y="130" width="170" height="100" rx="14"/>
+<text class="lbl" x="36" y="168">Customer</text><text class="sub" x="36" y="192">on the website</text></g>
+<text class="okk fade" data-s="1-2" x="20" y="268">✓ Order placed!</text>
+<text class="sub fade" data-s="1-2" x="20" y="288">order 104223</text>
+<text class="bad fade" data-s="2" x="20" y="322">✗ Order not found</text>
+<text class="sub fade" data-s="2" x="20" y="342">same order, a second later</text>
+
+<rect x="220" y="44" width="765" height="262" rx="18" fill="none" stroke="var(--line2)" stroke-width="2" stroke-dasharray="8 6"/>
+<text class="lbl" x="240" y="74">uvicorn, running 4 workers</text>
+<g class="box" data-c="hl3:1"><rect class="b" x="240" y="90" width="170" height="200" rx="14"/><text class="lbl" x="254" y="124">worker 1</text><text class="sub" x="254" y="148">its own copy of</text><text class="sub" x="254" y="166">our app</text><text class="mono fade" data-s="0" x="254" y="200">ORDERS = {}</text><text class="mono fade" data-s="1-2" x="254" y="200">ORDERS = {</text><text class="monob fade" data-s="1-2" x="266" y="222">104223: {...}</text><text class="mono fade" data-s="1-2" x="254" y="244">}</text><text class="mono fade" data-s="3" x="254" y="200">ORDERS = {}</text><text class="sub fade" data-s="4" x="254" y="200">no ORDERS dict:</text><text class="sub fade" data-s="4" x="254" y="220">reads and writes</text><text class="sub fade" data-s="4" x="254" y="240">the database</text></g><path class="ln fade" data-s="4" d="M325 290 L325 356" marker-end="url(#ar)"/><g class="box" ><rect class="b" x="425" y="90" width="170" height="200" rx="14"/><text class="lbl" x="439" y="124">worker 2</text><text class="sub" x="439" y="148">its own copy of</text><text class="sub" x="439" y="166">our app</text><text class="mono fade" data-s="0-3" x="439" y="200">ORDERS = {}</text><text class="sub fade" data-s="4" x="439" y="200">no ORDERS dict:</text><text class="sub fade" data-s="4" x="439" y="220">reads and writes</text><text class="sub fade" data-s="4" x="439" y="240">the database</text></g><path class="ln fade" data-s="4" d="M510 290 L510 356" marker-end="url(#ar)"/><g class="box" data-c="hl2:2"><rect class="b" x="610" y="90" width="170" height="200" rx="14"/><text class="lbl" x="624" y="124">worker 3</text><text class="sub" x="624" y="148">its own copy of</text><text class="sub" x="624" y="166">our app</text><text class="mono fade" data-s="0-3" x="624" y="200">ORDERS = {}</text><text class="sub fade" data-s="4" x="624" y="200">no ORDERS dict:</text><text class="sub fade" data-s="4" x="624" y="220">reads and writes</text><text class="sub fade" data-s="4" x="624" y="240">the database</text></g><path class="ln fade" data-s="4" d="M695 290 L695 356" marker-end="url(#ar)"/><g class="box" ><rect class="b" x="795" y="90" width="170" height="200" rx="14"/><text class="lbl" x="809" y="124">worker 4</text><text class="sub" x="809" y="148">its own copy of</text><text class="sub" x="809" y="166">our app</text><text class="mono fade" data-s="0-3" x="809" y="200">ORDERS = {}</text><text class="sub fade" data-s="4" x="809" y="200">no ORDERS dict:</text><text class="sub fade" data-s="4" x="809" y="220">reads and writes</text><text class="sub fade" data-s="4" x="809" y="240">the database</text></g><path class="ln fade" data-s="4" d="M880 290 L880 356" marker-end="url(#ar)"/>
+<text class="bad fade" data-s="3" x="240" y="336">Deploy, crash or restart: every ORDERS dict is empty again.</text>
+<g class="box db fade" data-s="4"><rect class="b" x="240" y="358" width="725" height="62" rx="14"/>
+<text class="lbl" x="262" y="388">PostgreSQL database (Class 5)</text>
+<text class="sub" x="262" y="408">one copy of the orders, shared by every worker, survives restarts</text></g>
+
+<circle id="q" class="dot" r="10" fill="#ff2e7e"/>
+<circle id="r" class="dot" r="9" fill="var(--teal)"/>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+</div>
+
+<script>{
+const steps=[
+{t:"Four workers, four copies",d:"In production, uvicorn runs several workers so it can serve more requests. Each worker is a separate copy of our program, so each one has its own ORDERS dictionary in its own memory."},
+{t:"Create lands on worker 1",d:"The customer places an order. The request happens to reach worker 1. Worker 1 saves order 104223 in its own ORDERS dict and replies: Order placed!",flows:[["q",[190,180],[300,180],1000],["r",[300,240],[100,250],900,1200]]},
+{t:"Get lands on worker 3",d:"A second later, the website asks for order 104223. This request reaches worker 3. Worker 3's ORDERS dict is empty, so it says: Order not found. It works on your laptop and fails in production, at random.",flows:[["q",[190,180],[670,180],1300]]},
+{t:"Restart wipes everything",d:"And when we deploy a new version, or a worker crashes, the program restarts. Memory is wiped. Every order is gone."},
+{t:"The fix: one shared database",d:"The workers don't keep orders in memory at all. They all read and write one database, which lives outside the program and survives restarts. The server doesn't remember. The database remembers."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+</body>
+</html>

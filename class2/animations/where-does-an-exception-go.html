@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does an exception go?</title>
+<meta name="claude:search" content="A step-by-step classroom animation for a FastAPI backend class. get_or_404 raises OrderNotFound, which jumps up past get_order to FastAPI, where a registered handler builds the error response. A request for a URL with no route raises Starlette&#x27;s HTTPException, which a handler for FastAPI&#x27;s child class does not catch; registering the handler on the parent class fixes it. Use Next, Back or the arrow keys to move through the steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>
+.box.hl2 .b{stroke:var(--teal);stroke-width:3.2}
+.box.dim{opacity:.3;transition:opacity .4s}
+.fnc{font:600 15px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.mono{font:13px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.alarm{font:700 15px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.bad{font:700 20px "Space Grotesk",sans-serif;fill:var(--acc)}
+.okk{font:700 20px "Space Grotesk",sans-serif;fill:var(--teal)}
+.jump{stroke:var(--acc);stroke-width:3;fill:none}
+.miss{stroke:var(--acc);stroke-width:2.4;fill:none;stroke-dasharray:6 6}
+.hit{stroke:var(--teal);stroke-width:2.6;fill:none}
+.mkp{fill:var(--acc)}
+</style>
+<header>
+<h1>Where does an exception go?</h1>
+<p>Class 2 · Errors done properly. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 500" role="img" aria-label="get_or_404 raises OrderNotFound, which jumps up past get_order to FastAPI, where a registered handler builds the error response. A request for a URL with no route raises Starlette's HTTPException, which a handler for FastAPI's child class does not catch; registering the handler on the parent class fixes it.">
+<defs>
+<marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkp" d="M0 0L10 5L0 10z"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkt" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<!-- call stack -->
+<text class="colh" x="20" y="34">WHO CALLED WHOM: GET /v1/orders/999</text>
+<g class="box" data-c="hl:3 dim:4-6"><rect class="b" x="20" y="48" width="330" height="56" rx="12"/>
+<text class="fnc" x="38" y="74">FastAPI</text><text class="sub" x="38" y="94">runs the endpoint, holds the handlers</text></g>
+<g class="box" data-c="dim:2-6"><rect class="b" x="50" y="124" width="300" height="56" rx="12"/>
+<text class="fnc" x="68" y="150">get_order(999)</text><text class="sub" x="68" y="170">our endpoint</text></g>
+<text class="sub fade" data-s="2-3" x="230" y="160">skipped</text>
+<g class="box" data-c="hl:1 dim:4-6"><rect class="b" x="80" y="200" width="270" height="56" rx="12"/>
+<text class="fnc" x="98" y="226">get_or_404(999)</text><text class="sub" x="98" y="246">our helper</text></g>
+<text class="alarm fade" data-s="1-3" x="80" y="282">raise OrderNotFound(999)</text>
+<path class="jump fade" data-s="2-3" d="M352 228 C 400 228, 400 76, 354 76" marker-end="url(#mp)"/>
+<text class="tag fade" data-s="2-3" x="236" y="306" style="fill:var(--acc)">jumps straight up, normal flow stops</text>
+
+<!-- handlers -->
+<text class="colh" x="440" y="34">HANDLERS WE REGISTERED</text>
+<g class="box" data-c="hl2:3"><rect class="b" x="440" y="48" width="290" height="56" rx="12"/>
+<text class="fnc" x="456" y="72">OrderNotFound</text><text class="sub" x="456" y="92">→ order_not_found_handler</text></g>
+<g class="box" data-c="hl:5 hl2:6"><rect class="b" x="440" y="114" width="290" height="56" rx="12"/>
+<text class="fnc fade" data-s="0-5" x="456" y="138">fastapi.HTTPException</text>
+<text class="fnc fade" data-s="6-" x="456" y="138">starlette HTTPException</text>
+<text class="sub" x="456" y="158">→ http_exception_handler</text></g>
+<g class="box"><rect class="b" x="440" y="180" width="290" height="56" rx="12"/>
+<text class="fnc" x="456" y="204">RequestValidationError</text><text class="sub" x="456" y="224">→ validation_handler</text></g>
+
+<!-- responses -->
+<text class="colh" x="760" y="34">WHAT THE CALLER GETS</text>
+<g class="fade" data-s="3">
+<text class="okk" x="760" y="74">404, our format</text>
+<text class="mono" x="760" y="102">{"error": {</text>
+<text class="mono" x="772" y="122">"code": "ORDER_NOT_FOUND",</text>
+<text class="mono" x="772" y="142">"message": "No order</text>
+<text class="mono" x="772" y="160">  with ID 999",</text>
+<text class="mono" x="772" y="180">"request_id": "req_..."}}</text>
+</g>
+<g class="fade" data-s="5">
+<text class="bad" x="760" y="74">GET /nope · 404</text>
+<text class="mono" x="760" y="102">{"detail": "Not Found"}</text>
+<text class="sub" x="760" y="130">FastAPI's default shape.</text>
+<text class="sub" x="760" y="150">Our handler never ran.</text>
+</g>
+<g class="fade" data-s="6">
+<text class="okk" x="760" y="74">/nope: our format</text>
+<text class="mono" x="760" y="102">{"error": {</text>
+<text class="mono" x="772" y="122">"code": "NOT_FOUND",</text>
+<text class="mono" x="772" y="142">"message": "Not Found",</text>
+<text class="mono" x="772" y="162">"request_id": "req_..."}}</text>
+</g>
+
+<!-- class tree -->
+<g class="fade" data-s="4-">
+<text class="colh" x="20" y="344">GET /nope: STARLETTE'S ROUTER FINDS NO ROUTE AND RAISES</text>
+<g class="box" data-c="hl:4-6"><rect class="b" x="20" y="358" width="400" height="50" rx="12"/>
+<text class="fnc" x="38" y="381">starlette.exceptions.HTTPException</text><text class="sub" x="38" y="399">the parent class</text></g>
+<path class="ln" d="M120 408 L120 438" marker-end="url(#ar)"/>
+<g class="box"><rect class="b" x="20" y="440" width="400" height="50" rx="12"/>
+<text class="fnc" x="38" y="463">fastapi.HTTPException</text><text class="sub" x="38" y="481">the child class (inherits from the parent)</text></g>
+</g>
+<path class="miss fade" data-s="5" d="M422 383 L428 383 C 432 383, 432 300, 432 160 L432 150"/>
+<text class="tag fade" data-s="5" x="444" y="300" style="fill:var(--acc)">✗ handler covers only the child</text>
+<path class="hit fade" data-s="6" d="M422 383 L428 383 C 432 383, 432 300, 432 160 L432 146 L438 146" marker-end="url(#art)"/>
+<text class="tag fade" data-s="6" x="444" y="300">✓ handler on the parent catches both</text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+<style>
+.codepanel{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.codehead span{font:600 14px Inter,sans-serif;color:var(--mut)}
+.copybtn{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer}
+.copybtn.done{background:var(--teal);color:var(--card)}
+.codepanel pre{margin:0;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:pre}
+</style>
+<section class="codepanel" aria-label="The handler on the parent class (paste into main.py)"><div class="codehead"><span>The handler on the parent class (paste into main.py)</span><button class="copybtn" data-for="code0">Copy code</button></div><pre id="code0">from uuid import uuid4
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+CODES = {404: &quot;NOT_FOUND&quot;, 405: &quot;METHOD_NOT_ALLOWED&quot;, 409: &quot;CONFLICT&quot;, 422: &quot;UNPROCESSABLE&quot;}
+
+
+def error_body(code: str, message: str, details=None):
+    body = {&quot;error&quot;: {&quot;code&quot;: code, &quot;message&quot;: message, &quot;request_id&quot;: f&quot;req_{uuid4().hex[:6]}&quot;}}
+    if details is not None:
+        body[&quot;error&quot;][&quot;details&quot;] = details
+    return body
+
+
+@app.exception_handler(StarletteHTTPException)   # the parent: catches FastAPI&#x27;s HTTPException too
+def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)
+    return JSONResponse(status_code=exc.status_code, content=error_body(code, str(exc.detail)))</pre></section>
+</div>
+
+<script>{
+const steps=[
+{t:"A request for a missing order",d:"GET /v1/orders/999. FastAPI calls our endpoint get_order, and get_order calls our helper get_or_404."},
+{t:"raise: pull the fire alarm",d:"Order 999 doesn't exist. So get_or_404 raises OrderNotFound(999). Normal work stops right here."},
+{t:"The exception jumps straight up",d:"It skips the rest of get_order completely. No return value, no extra if-checks. It travels straight up to FastAPI."},
+{t:"FastAPI finds the handler",d:"FastAPI looks at the handlers we registered, finds the one for OrderNotFound, and that handler builds our error format: 404, with a code, a message and a request_id."},
+{t:"Now a URL with no route: /nope",d:"This time our functions never run. Starlette's router finds no matching route and raises its own HTTPException. Starlette's, the parent class. Not FastAPI's."},
+{t:"Our handler doesn't catch it",d:"Our handler was registered for fastapi.HTTPException, the child class. A handler for the child does not catch the parent. So FastAPI's default {\"detail\": \"Not Found\"} goes out."},
+{t:"Register the handler on the parent",d:"Write the handler for Starlette's HTTPException instead. A handler for the parent also catches the child. Now /nope, 405 errors and our own HTTPExceptions all come out in our format."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+<script>{
+document.querySelectorAll('.copybtn').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.for).textContent;
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';
+    document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  const old=b.textContent;b.textContent=ok?'Copied':'Select the code and copy';b.classList.toggle('done',ok);
+  setTimeout(()=>{b.textContent=old;b.classList.remove('done')},1800);
+}));
+}</script>
+</body>
+</html>

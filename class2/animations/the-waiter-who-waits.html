@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The waiter who waits: WSGI vs ASGI</title>
+<meta name="claude:search" content="A step-by-step classroom animation for a FastAPI backend class. Timeline: with WSGI, one worker waits 8 seconds for ShipFast and requests B and C queue behind it; with ASGI, the app pauses and B and C finish within 1.3 seconds. Use Next, Back or the arrow keys to move through the steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>
+.lane{fill:none;stroke:var(--line);stroke-width:1.4}
+.work{fill:var(--teal)}
+.wait{fill:url(#stripe);stroke:var(--acc);stroke-width:1.4}
+.queue{fill:none;stroke:var(--line2);stroke-width:1.6;stroke-dasharray:5 5}
+.pause{fill:none;stroke:var(--teal);stroke-width:1.8;stroke-dasharray:7 5}
+.small{font:13px Inter,sans-serif;fill:var(--ink)}
+.rowl{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.axis{stroke:var(--line2);stroke-width:1.4}
+.tick{font:12px Inter,sans-serif;fill:var(--mut)}
+.big{font:700 20px "Space Grotesk",sans-serif;fill:var(--acc)}
+.good{font:700 20px "Space Grotesk",sans-serif;fill:var(--teal)}
+.note rect{fill:var(--soft);stroke:var(--acc)}
+</style>
+<header>
+<h1>The waiter who waits: WSGI vs ASGI</h1>
+<p>Class 2 · Server vs app. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 540" role="img" aria-label="Timeline: with WSGI, one worker waits 8 seconds for ShipFast and requests B and C queue behind it; with ASGI, the app pauses and B and C finish within 1.3 seconds.">
+<defs>
+<pattern id="stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="var(--soft)"/><rect width="4" height="10" fill="var(--acc)" opacity=".25"/></pattern>
+</defs>
+
+<!-- legend -->
+<text class="colh" x="20" y="28">THREE REQUESTS ARRIVE AT THE SAME TIME</text>
+<text class="small" x="20" y="50">A = create an order (calls ShipFast, which takes 8 s)</text><text class="small" x="420" y="50">B = get an order</text><text class="small" x="580" y="50">C = get an order</text>
+
+<!-- WSGI lane -->
+<rect class="lane" x="10" y="70" width="980" height="170" rx="14"/>
+<text class="lbl" x="20" y="98">WSGI</text>
+<text class="sub" x="20" y="120">one worker,</text>
+<text class="sub" x="20" y="138">one request at a time</text>
+<text class="rowl" x="140" y="166">A</text><text class="rowl" x="140" y="200">B</text><text class="rowl" x="140" y="226">C</text>
+
+<g class="fade" data-s="1-">
+<rect class="work" x="170" y="150" width="23" height="22" rx="4"/>
+<rect class="wait" x="193" y="150" width="624" height="22" rx="4"/>
+<text class="small" x="210" y="166">waiting for ShipFast: this worker can't do anything else</text>
+</g>
+<g class="fade" data-s="2-">
+<rect class="queue" x="170" y="184" width="671" height="18" rx="4"/>
+<text class="small" x="200" y="198">B waits in the queue</text>
+<rect class="queue" x="170" y="210" width="710" height="18" rx="4"/>
+<text class="small" x="200" y="224">C waits in the queue</text>
+</g>
+<g class="fade" data-s="3-">
+<rect class="work" x="817" y="150" width="24" height="22" rx="4"/>
+<rect class="work" x="841" y="184" width="39" height="18" rx="4"/>
+<rect class="work" x="880" y="210" width="39" height="18" rx="4"/>
+<text class="big" x="560" y="120">B done at 9.1 s, C at 9.6 s</text>
+</g>
+
+<!-- ASGI lane -->
+<rect class="lane" x="10" y="262" width="980" height="170" rx="14"/>
+<text class="lbl" x="20" y="290">ASGI</text>
+<text class="sub" x="20" y="312">the app may pause</text>
+<text class="sub" x="20" y="330">while it waits</text>
+<text class="rowl" x="140" y="358">A</text>
+<text class="rowl" x="140" y="392">B</text>
+<text class="rowl" x="140" y="418">C</text>
+
+<g class="fade" data-s="4-">
+<rect class="work" x="170" y="342" width="23" height="22" rx="4"/>
+<rect class="pause" x="193" y="342" width="624" height="22" rx="4"/>
+<text class="small" x="300" y="358">A is paused, waiting for ShipFast. The app is free for others.</text>
+</g>
+<g class="fade" data-s="5-">
+<rect class="work" x="193" y="376" width="39" height="18" rx="4"/>
+<rect class="work" x="232" y="402" width="39" height="18" rx="4"/>
+<text class="good" x="300" y="412">B done at 0.8 s, C at 1.3 s</text>
+</g>
+<g class="fade" data-s="6-">
+<rect class="work" x="817" y="342" width="24" height="22" rx="4"/>
+<text class="small" x="850" y="358">A resumes</text>
+</g>
+
+<!-- axis -->
+<line class="axis" x1="170" y1="452" x2="950" y2="452"/>
+<g class="tick">
+<text x="166" y="472">0 s</text><text x="322" y="472">2 s</text><text x="478" y="472">4 s</text>
+<text x="634" y="472">6 s</text><text x="790" y="472">8 s</text><text x="940" y="472">10 s</text>
+</g>
+
+<g class="note fade" data-s="7-">
+<rect x="170" y="486" width="780" height="44" rx="10"/>
+<text class="rowl" x="188" y="513">FastAPI + uvicorn make pausing possible. Our code must actually pause, or we are back to WSGI. (Class 4)</text>
+</g>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+</div>
+
+<script>{
+const steps=[
+{t:"Three requests arrive together",d:"A creates an order and has to call ShipFast, which takes 8 seconds. B and C just want to read an order: half a second each. Top lane: WSGI. Bottom lane: ASGI."},
+{t:"WSGI: A calls ShipFast and waits",d:"The worker sends the request to ShipFast and then just stands there. Like the waiter standing at the kitchen door. For 8 seconds it can't do anything else."},
+{t:"B and C wait in the queue",d:"B and C need only half a second each. But the only worker is busy doing nothing. So they wait."},
+{t:"Finally the worker is free",d:"ShipFast replies at 8.3 s. A finishes. Only then do B and C get served. B waited 9 seconds for a half-second job. This is Vikram's (CTO) checkout freeze."},
+{t:"ASGI: A calls ShipFast and pauses",d:"Same three requests. A calls ShipFast, but now the app is allowed to pause A while it waits, and use that time for other requests. The smart waiter."},
+{t:"B and C go ahead during the pause",d:"B and C are served while A is waiting. B is done at 0.8 s and C at 1.3 s, instead of 9.1 s and 9.6 s."},
+{t:"ShipFast replies, A resumes",d:"When ShipFast's reply arrives, A continues from where it paused and finishes. Same total work, but nobody waited for no reason."},
+{t:"Only if our code pauses politely",d:"ASGI makes this possible. It doesn't make it automatic. If our code waits the old blocking way, we are back to the top lane. How to write code that really pauses: Class 4."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+</body>
+</html>

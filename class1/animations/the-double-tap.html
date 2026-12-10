@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Double Tap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>.spin{transform-box:fill-box;transform-origin:center;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.phone{fill:var(--ink)}.screen{fill:var(--bg)}
+.btn rect{fill:var(--line);transition:fill .3s}.btn.hl rect{fill:var(--acc)}.btn text{font:700 16px Inter,sans-serif;fill:var(--ink)}.btn.hl text{fill:#fff}
+.tunnel{fill:var(--ink);opacity:.88}.tt{font:600 13px Inter,sans-serif;fill:var(--bg)}
+.row rect{fill:var(--card);stroke:var(--line)}.row.dup rect{fill:var(--soft);stroke:var(--acc);stroke-width:2}
+.mono{font:500 15px "Space Grotesk",monospace;fill:var(--ink)}
+.th{font:600 12px Inter,sans-serif;fill:var(--mut)}
+.big{font:700 22px "Space Grotesk",sans-serif;fill:var(--acc)}
+.ok{font:700 17px "Space Grotesk",sans-serif;fill:var(--teal)}
+.hl2 .b{stroke:var(--acc);stroke-width:3.2}</style>
+<header>
+<h1>The double tap</h1>
+<p>Class 1 · Part 1. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 520" role="img" aria-label="A customer taps Place order, the reply is lost in a tunnel, she taps again, and the server creates two orders">
+<!-- phone -->
+<rect class="phone" x="60" y="60" width="180" height="380" rx="28"/>
+<rect class="screen" x="74" y="92" width="152" height="316" rx="10"/>
+<text class="lbl" x="90" y="128">Cart</text>
+<text class="sub" x="90" y="152">White sneakers</text>
+<text class="sub" x="90" y="172">₹4,999</text>
+<g class="fade" data-s="1-6"><circle class="spin" cx="150" cy="248" r="22" fill="none" stroke="var(--acc)" stroke-width="5" stroke-dasharray="90 60"/><text class="sub" x="100" y="300">Placing order…</text></g>
+<g class="fade" data-s="7-"><text class="ok" x="88" y="256">Order placed!</text></g>
+<g class="btn" data-c="hl:0 hl:5"><rect x="90" y="340" width="120" height="44" rx="10"/><text x="104" y="368">Place order</text></g>
+<text class="colh" x="60" y="470">HER PHONE, ON A TRAIN</text>
+
+<!-- network -->
+<path class="ln" d="M242 180 L758 180" marker-end="url(#ar)"/>
+<path class="ln back fade" data-s="3-" d="M758 236 L495 236"/><path class="ln back fade" data-s="7-" d="M495 236 L242 236" marker-end="url(#art)"/>
+<text class="tag fade" data-s="1-" x="262" y="168">request: create an order</text>
+<text class="tag fade" data-s="3-" x="600" y="262">reply: order created</text>
+<path class="tunnel" d="M430 290 L430 150 Q495 100 560 150 L560 290 Z"/>
+<text class="tt" x="468" y="278">tunnel</text>
+<text class="big fade" data-s="3-4" x="420" y="330">reply lost</text>
+
+<!-- server -->
+<g class="box core" data-c="hl2:2 hl2:6"><rect class="b" x="760" y="120" width="190" height="150" rx="16"/><text class="lbl" x="782" y="186">Meridian</text><text class="lbl" x="782" y="210">Order Service</text></g>
+
+<!-- database table -->
+<text class="colh" x="600" y="330">ORDERS TABLE</text>
+<text class="th" x="612" y="356">ORDER_NO</text><text class="th" x="712" y="356">CUSTOMER</text><text class="th" x="820" y="356">CREATED</text>
+<g class="row fade" data-s="2-"><rect x="600" y="366" width="350" height="40" rx="8"/><text class="mono" x="612" y="392">104223</text><text class="mono" x="712" y="392">Asha Rao</text><text class="mono" x="820" y="392">10:42:07</text></g>
+<g class="row dup fade" data-s="6-"><rect x="600" y="414" width="350" height="40" rx="8"/><text class="mono" x="612" y="440">104224</text><text class="mono" x="712" y="440">Asha Rao</text><text class="mono" x="820" y="440">10:42:12</text></g>
+<text class="big fade" data-s="8-" x="600" y="494">Two orders. One customer.</text>
+
+<circle id="q1" class="dot" r="10" fill="#ff2e7e"/>
+<circle id="r1" class="dot" r="9" fill="var(--teal)"/>
+<circle id="q2" class="dot" r="10" fill="#ff2e7e"/>
+<circle id="r2" class="dot" r="9" fill="var(--teal)"/>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkt" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+</div>
+
+<script>{
+const steps=[
+{t:"She taps Place order",d:"A customer on a train. Weak network. She taps Place order, once."},
+{t:"The request reaches Meridian",d:"Her phone sends a request: create an order. It reaches Meridian's Order Service.",flows:[["q1",[242,180],[758,180],1600]]},
+{t:"The order is created",d:"The server creates order 104223 and saves it in the database. So far, all good."},
+{t:"The reply gets lost",d:"The server sends back: order created. But the train enters a tunnel. The reply never reaches her phone.",flows:[["r1",[758,236],[242,236],1700,0,1]]},
+{t:"Will the spinner ever stop?",d:"Her phone never got an answer. From her side, nothing has happened. Ask the class: what will she do now?"},
+{t:"She taps again",d:"She taps Place order again. Can we blame her? A second request goes out.",flows:[["q2",[242,180],[758,180],1600]]},
+{t:"A second order is created",d:"The server has no way to know this is the same order. It creates order 104224."},
+{t:"This time the reply arrives",d:"Out of the tunnel now. The reply gets through and she sees Order placed!",flows:[["r2",[758,236],[242,236],1600]]},
+{t:"Two orders. One customer.",d:"She will receive two pairs of sneakers. The app must be allowed to retry, so the fix belongs on the server: trying again must never create a second order."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind a Click</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>.lane{font:700 15px "Space Grotesk",sans-serif;fill:var(--mut)}
+.st .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s}
+.st.hl .b{stroke:var(--acc);stroke-width:3.2}
+.ic{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.icf{fill:var(--ink)}
+.bub rect{fill:var(--soft);stroke:var(--acc)}.bub text{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.role{font:700 15px "Space Grotesk",sans-serif;fill:var(--acc)}
+.brk{stroke:var(--teal);stroke-width:2.4;fill:none}.brt{font:700 15px "Space Grotesk",sans-serif;fill:var(--teal)}</style>
+<header>
+<h1>What happens behind a click</h1>
+<p>Class 1 · Part 6. Press Next or the right arrow key to follow the order.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="A restaurant order compared step by step with a request travelling from a phone to a backend and database and back">
+<text class="lane" x="40" y="50">AT A RESTAURANT</text>
+<text class="lane" x="40" y="310">ON MERIDIAN'S WEBSITE</text>
+<g class="st" data-c="hl:1 hl:6"><rect class="b" x="40" y="70" width="170" height="130" rx="14"/><g transform="translate(95,88)"><path class="ic" d="M0 30 H60 M8 30 V58 M52 30 V58"/><ellipse class="ic" cx="30" cy="22" rx="16" ry="5"/><path class="ic" d="M70 8 v20 M66 8 v8 M74 8 v8"/></g><text class="lbl" x="54" y="170">Your table</text><text class="sub" x="54" y="190">menu, you order</text></g>
+<g class="st" data-c="hl:2 hl:5"><rect class="b" x="290" y="70" width="170" height="130" rx="14"/><g transform="translate(350,82)"><circle class="ic" cx="22" cy="10" r="8"/><path class="ic" d="M8 60 L12 28 Q22 20 32 28 L36 60 M32 34 L52 26"/><path class="ic" d="M40 22 H64"/></g><text class="lbl" x="304" y="170">Waiter</text><text class="sub" x="304" y="190">carries the order</text></g>
+<g class="st" data-c="hl:3"><rect class="b" x="540" y="70" width="170" height="130" rx="14"/><g transform="translate(590,86)"><rect class="ic" x="0" y="26" width="70" height="36" rx="4"/><circle class="ic" cx="20" cy="20" r="6"/><circle class="ic" cx="50" cy="20" r="6"/><path class="ic" d="M38 4 h24 v12 h-24z"/></g><text class="lbl" x="554" y="170">Kitchen</text><text class="sub" x="554" y="190">decides, cooks</text></g>
+<g class="st" data-c="hl:4"><rect class="b" x="790" y="70" width="170" height="130" rx="14"/><g transform="translate(840,82)"><path class="ic" d="M0 0 V64 M70 0 V64 M0 22 H70 M0 44 H70"/><rect class="ic" x="8" y="6" width="14" height="14"/><rect class="ic" x="30" y="28" width="16" height="14"/><rect class="ic" x="48" y="6" width="14" height="14"/><rect class="ic" x="10" y="48" width="18" height="14"/></g><text class="lbl" x="804" y="170">Store room</text><text class="sub" x="804" y="190">keeps everything</text></g>
+<g class="st" data-c="hl:1 hl:6"><rect class="b" x="40" y="330" width="170" height="130" rx="14"/><g transform="translate(104,340)"><rect class="ic" x="0" y="0" width="40" height="68" rx="7"/><path class="ic" d="M14 60 h12"/><rect class="icf" x="7" y="38" width="26" height="10" rx="3"/></g><text class="lbl" x="54" y="430">Phone / browser</text><text class="sub" x="54" y="450">what she sees</text></g>
+<g class="st" data-c="hl:2 hl:5"><rect class="b" x="290" y="330" width="170" height="130" rx="14"/><g transform="translate(338,346)"><path class="ic" d="M14 50 Q-6 50 2 32 Q0 14 22 16 Q30 0 48 8 Q66 2 70 20 Q90 24 82 42 Q80 52 64 50 Z"/></g><text class="lbl" x="304" y="430">Internet</text><text class="sub" x="304" y="450">request travels</text></g>
+<g class="st" data-c="hl:3"><rect class="b" x="540" y="330" width="170" height="130" rx="14"/><g transform="translate(590,338)"><rect class="ic" x="0" y="0" width="70" height="20" rx="4"/><rect class="ic" x="0" y="25" width="70" height="20" rx="4"/><rect class="ic" x="0" y="50" width="70" height="20" rx="4"/><circle class="icf" cx="58" cy="10" r="3"/><circle class="icf" cx="58" cy="35" r="3"/><circle class="icf" cx="58" cy="60" r="3"/></g><text class="lbl" x="554" y="430">Backend</text><text class="sub" x="554" y="450">checks, applies rules</text></g>
+<g class="st" data-c="hl:4"><rect class="b" x="790" y="330" width="170" height="130" rx="14"/><g transform="translate(845,338)"><ellipse class="ic" cx="30" cy="8" rx="30" ry="8"/><path class="ic" d="M0 8 V62 Q30 78 60 62 V8 M0 35 Q30 51 60 35"/></g><text class="lbl" x="804" y="430">Database</text><text class="sub" x="804" y="450">remembers orders</text></g>
+<g class="bub fade" data-s="3"><rect x="520" y="212" width="210" height="44" rx="10"/><text x="532" y="238">Dish available? Right price?</text></g>
+<g class="bub fade" data-s="3"><rect x="520" y="472" width="210" height="44" rx="10"/><text x="532" y="498">In stock? Real price? Valid?</text></g>
+<g class="bub fade" data-s="6"><rect x="40" y="212" width="170" height="44" rx="10"/><text x="52" y="238">Food on the table</text></g><g class="bub fade" data-s="6"><rect x="40" y="472" width="170" height="44" rx="10"/><text x="52" y="498">Order placed!</text></g><path class="ln" d="M214 122 L286 122" marker-end="url(#ar)"/><path class="ln" d="M464 122 L536 122" marker-end="url(#ar)"/><path class="ln" d="M714 122 L786 122" marker-end="url(#ar)"/><path class="ln" d="M214 382 L286 382" marker-end="url(#ar)"/><path class="ln" d="M464 382 L536 382" marker-end="url(#ar)"/><path class="ln" d="M714 382 L786 382" marker-end="url(#ar)"/><path class="ln back" d="M286 152 L214 152" marker-end="url(#art)"/><path class="ln back" d="M536 152 L464 152" marker-end="url(#art)"/><path class="ln back" d="M286 412 L214 412" marker-end="url(#art)"/><path class="ln back" d="M536 412 L464 412" marker-end="url(#art)"/>
+<g class="fade" data-s="7-">
+<text class="role" x="54" y="490">Frontend: shows</text>
+<text class="role" x="554" y="490">Backend: decides</text>
+<text class="role" x="804" y="490">Database: remembers</text>
+<path class="brk" d="M40 530 V544 H210 V530"/><text class="brt" x="68" y="540" dy="18">CLIENT asks</text>
+<path class="brk" d="M540 530 V544 H960 V530"/><text class="brt" x="700" y="540" dy="18">SERVER answers</text>
+</g>
+<rect id="s1" class="dot" x="-12" y="-9" width="24" height="18" rx="3" fill="#ff2e7e"/>
+<circle id="p1" class="dot" r="10" fill="#ff2e7e"/>
+<rect id="s2" class="dot" x="-12" y="-9" width="24" height="18" rx="3" fill="#ff2e7e"/>
+<circle id="p2" class="dot" r="10" fill="#ff2e7e"/>
+<rect id="s3" class="dot" x="-12" y="-9" width="24" height="18" rx="3" fill="var(--teal)"/>
+<circle id="p3" class="dot" r="10" fill="var(--teal)"/>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkt" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+</div>
+
+<script>{
+const steps=[
+{t:"Two worlds, same flow",d:"Top: ordering food at a restaurant. Bottom: placing an order on Meridian's website. Watch how alike they are."},
+{t:"You order",d:"At the restaurant, you read the menu and order. On the website, she taps Place order. This is the frontend: what the customer sees and touches."},
+{t:"The order travels",d:"The waiter carries your order to the kitchen. The request travels over the internet to Meridian's server.",flows:[["s1",[210,135],[540,135],1500],["p1",[210,395],[540,395],1500]]},
+{t:"The kitchen decides",d:"The kitchen checks: is this dish available, is the price right? The backend checks the same kind of things: in stock, real price, valid order. The backend makes the decisions."},
+{t:"Use the store room",d:"The kitchen takes ingredients from the store room. The backend saves the order in the database, which remembers everything.",flows:[["s2",[710,135],[790,135],800],["p2",[710,395],[790,395],800]]},
+{t:"The answer comes back",d:"The waiter brings your food. The server sends back a response: order created.",flows:[["s3",[540,150],[210,150],1500],["p3",[540,410],[210,410],1500]]},
+{t:"Done",d:"Food on your table. Order placed! on her screen. One ask, one answer."},
+{t:"Client asks, server answers",d:"The one who asks is the client. The one who answers is the server. Frontend shows, backend decides, database remembers. This ask-and-answer is the request/response cycle."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+</body>
+</html>

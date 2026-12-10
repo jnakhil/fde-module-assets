@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Order Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<header>
+<h1>How an order travels through Meridian</h1>
+<p>Class 1 · Part 2. Press Next or the right arrow key to build the picture step by step.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 520" role="img" aria-label="Meridian's order flow: four sales channels send orders into one Order Service, which calls PayFlow and ShipFast and sends stock updates back to the channels">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkt" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<text class="colh fade" data-s="1-" x="40" y="40">SALES CHANNELS · orders in</text>
+<text class="colh fade" data-s="5-" x="760" y="100">PROVIDERS · orders out</text>
+
+<!-- arrows in -->
+<path class="ln fade" data-s="1-" d="M240 102 C320 102 330 245 398 245" marker-end="url(#ar)"/>
+<text class="tag fade" data-s="1-" x="262" y="150">calls us</text>
+<path class="ln fade" data-s="2-" d="M398 262 C330 262 320 206 242 206" marker-end="url(#ar)"/>
+<path class="ln fade" data-s="2-" d="M242 222 C320 222 330 275 398 275" marker-end="url(#ar)"/>
+<text class="tag fade" data-s="2-" x="262" y="252">we keep asking</text>
+<path class="ln fade" data-s="3-" d="M240 322 L282 322" marker-end="url(#ar)"/>
+<path class="ln fade" data-s="3-" d="M352 316 C372 316 378 296 398 292" marker-end="url(#ar)"/>
+<text class="tag fade" data-s="3-" x="250" y="362">drops a file</text>
+<path class="ln fade" data-s="4-" d="M240 432 C320 432 330 312 398 312" marker-end="url(#ar)"/>
+<text class="tag fade" data-s="4-" x="262" y="470">calls directly</text>
+
+<!-- arrows out -->
+<path class="ln fade" data-s="5-" d="M602 246 C680 246 690 162 758 162" marker-end="url(#ar)"/>
+<path class="ln back fade" data-s="5-" d="M758 178 C690 178 680 258 604 258" marker-end="url(#art)"/>
+<text class="tag fade" data-s="5-" x="640" y="196">pay · result</text>
+<path class="ln fade" data-s="6-" d="M602 280 C680 280 690 287 758 287" marker-end="url(#ar)"/>
+<text class="tag fade" data-s="6-" x="652" y="275">ship</text>
+<text class="tag fade" data-s="7-" x="640" y="372">stock</text>
+<path class="ln fade" data-s="7-" d="M602 314 C680 314 690 412 758 412" marker-end="url(#ar)"/>
+
+<!-- channels -->
+<g class="box fade" data-s="1-" data-c="hl:1"><rect class="b" x="40" y="70" width="200" height="64" rx="12"/><text class="lbl" x="58" y="98">Cartwave</text><text class="sub" x="58" y="120">Shopify-style store</text></g>
+<g class="box fade" data-s="2-" data-c="hl:2"><rect class="b" x="40" y="180" width="200" height="64" rx="12"/><text class="lbl" x="58" y="208">PressShop</text><text class="sub" x="58" y="230">WooCommerce-style store</text></g>
+<g class="box fade" data-s="3-" data-c="hl:3"><rect class="b" x="40" y="290" width="200" height="64" rx="12"/><text class="lbl" x="58" y="318">Alpenmarkt</text><text class="sub" x="58" y="340">marketplace, no API</text></g>
+<g class="box fade" data-s="3-" data-c="hl:3"><rect class="b" x="284" y="300" width="66" height="44" rx="8"/><text class="sub" x="292" y="327">files</text></g>
+<g class="box fade" data-s="4-" data-c="hl:4"><rect class="b" x="40" y="400" width="200" height="64" rx="12"/><text class="lbl" x="58" y="428">Meridian website</text><text class="sub" x="58" y="450">its own online store</text></g>
+
+<!-- the order service -->
+<g class="box core fade" data-s="0-" data-c="pulse:8"><rect class="b" x="400" y="220" width="200" height="120" rx="16"/><text class="lbl" x="424" y="270">Order Service</text><text class="sub" x="424" y="296">every order passes</text><text class="sub" x="424" y="316">through here</text></g>
+
+<!-- providers -->
+<g class="box fade" data-s="5-" data-c="hl:5"><rect class="b" x="760" y="130" width="200" height="64" rx="12"/><text class="lbl" x="778" y="158">PayFlow</text><text class="sub" x="778" y="180">takes payments</text></g>
+<g class="box fade" data-s="6-" data-c="hl:6"><rect class="b" x="760" y="255" width="200" height="64" rx="12"/><text class="lbl" x="778" y="283">ShipFast</text><text class="sub" x="778" y="305">courier, ships parcels</text></g>
+<g class="box fade" data-s="7-" data-c="hl:7"><rect class="b" x="760" y="380" width="200" height="64" rx="12"/><text class="lbl" x="778" y="408">Stock updates</text><text class="sub" x="778" y="430">sent to every channel</text></g>
+
+<!-- moving orders -->
+<circle id="d1" class="dot" r="9" fill="#ff2e7e"/>
+<circle id="d2a" class="dot" r="7" fill="var(--teal)"/>
+<circle id="d2b" class="dot" r="9" fill="#ff2e7e"/>
+<rect id="d3a" class="dot" x="-9" y="-11" width="18" height="22" rx="3" fill="#ff2e7e"/>
+<rect id="d3b" class="dot" x="-9" y="-11" width="18" height="22" rx="3" fill="#ff2e7e"/>
+<circle id="d4" class="dot" r="9" fill="#ff2e7e"/>
+<circle id="d5a" class="dot" r="9" fill="#ff2e7e"/>
+<circle id="d5b" class="dot" r="7" fill="var(--teal)"/>
+<circle id="d6" class="dot" r="9" fill="#ff2e7e"/>
+<circle id="d7a" class="dot" r="7" fill="var(--teal)"/>
+<circle id="d7b" class="dot" r="7" fill="var(--teal)"/>
+<circle id="d7c" class="dot" r="7" fill="var(--teal)"/>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+</div>
+
+<script>{
+const steps=[
+{t:"One service in the middle",d:"This is Meridian's Order Service. Every order, from every place Meridian sells, passes through it."},
+{t:"Cartwave calls us",d:"The moment a customer orders on Cartwave, Cartwave sends that order to Meridian. They call us. This is called a webhook.",loop:1,flows:[["d1",[240,102],[398,245],1300]]},
+{t:"We keep asking PressShop",d:"PressShop never calls anyone. So every 2 minutes, Meridian asks: anything new? New orders come back. This is called polling.",loop:1,flows:[["d2a",[398,262],[242,206],1000],["d2b",[242,222],[398,275],1000,1100]]},
+{t:"Alpenmarkt drops a file",d:"Alpenmarkt has no API. Every 10 minutes it drops a CSV file of new orders on a shared file server. Meridian picks the file up.",loop:1,flows:[["d3a",[240,322],[282,322],700],["d3b",[352,316],[398,292],800,1000]]},
+{t:"The website calls directly",d:"At checkout, Meridian's own website calls the Order Service directly.",loop:1,flows:[["d4",[240,432],[398,312],1300]]},
+{t:"PayFlow takes the payment",d:"For website orders, Meridian asks PayFlow to charge the customer. PayFlow calls back with the result. A webhook again.",loop:1,flows:[["d5a",[602,246],[758,162],1100],["d5b",[758,178],[604,258],1100,1300]]},
+{t:"ShipFast ships the parcel",d:"Meridian asks ShipFast to create a shipment. ShipFast picks up the parcel and sends tracking updates.",loop:1,flows:[["d6",[602,280],[758,287],1100]]},
+{t:"Stock goes back to every channel",d:"When stock changes, Meridian must tell every channel. Otherwise a channel keeps selling what Meridian no longer has.",loop:1,flows:[["d7c",[602,314],[758,412],1100]]},
+{t:"The full picture",d:"Four ways in, three ways out, one service in the middle. Every arrow here is a place where something can go wrong."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+</body>
+</html>

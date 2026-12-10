@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 2 Post-Read: Stopped at the Door</title>
+<meta name="claude:search" content="Interactive post-read for Module 3 Class 2, Hello FastAPI. Recap of Meridian's five bad orders, the request journey through uvicorn, Starlette, Pydantic and our code, a concept notebook, three labs (route order, Pydantic lax vs strict, WSGI vs ASGI waiting), fix-the-code practice, a quiz, homework with tested sample answers, a cheat sheet and a bridge to Class 3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 post-read. Warm paper, navy ink, signal pink for problems, teal for answers. */
+:root{
+  color-scheme:light;
+  --bg:#f6f3ee; --surface:#ffffff; --ink:#0d2431; --muted:#5b6b73; --line:#e3ddd3; --line2:#cfc7ba;
+  --pink:#e0336f; --pink-soft:#fde8ef; --teal:#0f7f99; --teal-soft:#e1f1f5; --amber:#a86400; --amber-soft:#fdf0d8;
+  --ok:#1b7c4c; --ok-soft:#e2f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#f1ede6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body);padding:0 16px 64px}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.2vw,38px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 .85em;max-width:70ch}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+
+.bar{position:sticky;top:0;z-index:30;margin:0 -16px;padding:0 16px;background:rgba(246,243,238,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:980px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:5px 12px;border-radius:99px}
+.bar a:hover{color:var(--ink);background:var(--pink-soft)}
+.bar a.on{background:var(--ink);color:#fff}
+.prog{height:3px;background:var(--line);margin:0 -16px}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:54px 0 36px}
+.hero>*{min-width:0}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6.6vw,64px);font-weight:700;letter-spacing:-.03em}
+.hero h1 mark{background:linear-gradient(transparent 60%,var(--pink-soft) 60%);color:var(--pink);padding:0 .06em}
+.lede{font-size:18px;color:var(--muted);margin:18px 0 20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:13.5px;padding:4px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.slip{background:var(--surface);border:2px solid var(--ink);border-radius:8px;box-shadow:7px 7px 0 var(--pink);transform:rotate(-1.2deg);max-width:380px;justify-self:center;width:100%}
+.slip .top{background:var(--ink);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font:12px var(--mono);letter-spacing:.06em}
+.slip .body{padding:12px 12px 6px;font:12.5px var(--mono)}
+.slip .r{display:grid;grid-template-columns:58px 1fr auto;gap:6px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px}
+.slip .r .why{color:var(--muted);font-size:11.5px}
+.slip .r .st{font:700 11px var(--mono);padding:2px 6px;border-radius:4px;color:#fff;background:var(--bad);opacity:0;transform:scale(1.6) rotate(-8deg);transition:opacity .3s,transform .3s}
+.slip .r.on{background:var(--bad-soft);border-color:#efc0c0}
+.slip .r.on .st{opacity:1;transform:none}
+.slip .foot{display:flex;justify-content:space-between;align-items:center;padding:4px 14px 12px;font:12px var(--mono);color:var(--muted)}
+.slip .foot button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:4px 10px;font-size:12.5px}
+
+section{padding:52px 0 6px;scroll-margin-top:60px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:600}
+.intro{color:var(--muted);margin:10px 0 24px;max-width:64ch;font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.row{display:grid;gap:16px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.two>*,.three>*{min-width:0}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.pink{background:var(--pink-soft);border-color:var(--pink)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout b.t{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f3eee6;font-weight:600}
+.tablewrap{overflow-x:auto;margin:12px 0}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.codeblock{position:relative;margin:12px 0}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);color:var(--muted)}
+.copy:hover{color:var(--pink);border-color:var(--pink)}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn:hover{background:#1c3a4a}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--pink-soft)}
+.btn.pink{background:var(--pink)}
+.btn:disabled{opacity:.45;cursor:default}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.fb{font-size:14.5px;margin-top:8px;color:var(--muted)}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* stack */
+.stack{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--surface)}
+.layer b{font-family:var(--display);font-size:17px}
+.layer .tagx{font:600 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
+.layer.dark{background:var(--ink);color:#e5f1f5;border-color:var(--ink)}
+.layer.dark .tagx{color:#9fc0cc}
+.layer.us{background:var(--teal-soft);border-color:#bfe0e8}
+.down{text-align:center;color:var(--pink);font-size:18px;line-height:1}
+
+/* FDE choices */
+.pick{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:12px 0}
+.pick blockquote{margin:0 0 10px;padding:0 0 0 12px;border-left:3px solid var(--pink);font-style:italic}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 13px;text-align:left;font-size:15px;min-height:40px}
+.opt:hover{border-color:var(--ink)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+
+/* stepper */
+.stepper .rowx{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:stretch;margin-bottom:8px}
+.stepper .cell{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);transition:background .3s,border-color .3s,opacity .3s;opacity:.45}
+.stepper .eq{display:grid;place-items:center;color:var(--muted);font-weight:700;opacity:.45}
+.stepper .rowx.on .cell{opacity:1;border-color:var(--pink);background:var(--pink-soft)}
+.stepper .rowx.on .eq{opacity:1;color:var(--pink)}
+.stepper .rowx.past .cell,.stepper .rowx.past .eq{opacity:1}
+.stepper .colh{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.stepcap{min-height:52px;font-size:15.5px;margin:6px 0 12px}
+
+/* notebook */
+.nb{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.nb>*{min-width:0}
+.topics{display:flex;flex-direction:column;gap:4px}
+.topics button{text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 11px;font-size:14.5px;color:var(--muted)}
+.topics button:hover{background:var(--surface);color:var(--ink)}
+.topics button[aria-selected="true"]{background:var(--ink);color:#fff}
+.topic h3{margin-top:0;font-size:22px}
+.topic pre{margin:10px 0}
+.take{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--teal-soft);border-left:5px solid var(--teal);font-size:15px}
+.take b{font-family:var(--display)}
+
+/* labs */
+.routes{display:grid;gap:6px;margin:6px 0 12px}
+.route{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);font:13.5px var(--mono);transition:all .25s}
+.route .n{font:700 12px var(--mono);color:var(--muted);width:18px}
+.route.hit{border-color:var(--pink);background:var(--pink-soft)}
+.route.skip{opacity:.45}
+.m{font:700 11px var(--mono);padding:3px 7px;border-radius:5px;color:#fff;min-width:46px;text-align:center;background:#2f7d5b}
+.urls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.urls button,.chips button{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:6px 11px;font:13px var(--mono);min-height:38px}
+.urls button.sel,.chips button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.resp{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font:13px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:70px}
+.resp .s2{color:#7fd6a5;font-weight:600}.resp .s4{color:#ff9ab8;font-weight:600}.resp .dim{color:#7f9aa4}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lab-grid>*{min-width:0}
+.lbl{font:600 11.5px var(--mono);letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:14px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tl{position:relative;margin:14px 0 4px}
+.tl .axis{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--muted);margin-left:120px;border-top:1px solid var(--line2);padding-top:3px}
+.tl .lane{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:0;margin:6px 0}
+.tl .lane .nm{font:12.5px var(--mono);color:var(--ink)}
+.tl .track{position:relative;height:26px;background:#f3efe8;border-radius:6px}
+.tl .seg2{position:absolute;top:3px;height:20px;border-radius:4px;font:600 11px var(--mono);color:#fff;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;width:0;transition:width .6s ease}
+.tl .seg2.qq{background:repeating-linear-gradient(45deg,#e8c6d2,#e8c6d2 6px,#f3dce4 6px,#f3dce4 12px);color:var(--pink)}
+.tl .seg2.w{background:var(--teal)}
+.tl .seg2.p{background:#9fb6bf}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+.stat{font:13.5px var(--mono);margin-top:10px}
+.stat b{color:var(--pink)} .stat i{font-style:normal;color:var(--ok);font-weight:600}
+
+/* fix the code */
+.fixc{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;margin:12px 0}
+.fixc h4{margin:0 0 6px;font-family:var(--display);font-size:16.5px}
+.fixc .sym{font-size:14.5px;color:var(--bad);margin:8px 0}
+.fixc .ans{display:none;margin-top:10px}
+.fixc .ans.show{display:block}
+.fixc .ans pre{background:var(--ok-soft);border-color:#bfe3cc}
+
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--surface)}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q pre{margin:4px 0 10px;font-size:13.5px}
+.score{font:600 14px var(--mono);color:var(--muted)}
+
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:10px 0}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Show sample answer";font:500 12.5px var(--mono);color:var(--teal);white-space:nowrap}
+details[open] summary::after{content:"Hide"}
+details .in{padding:0 16px 14px}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:14px 0 4px}
+.task h4{margin:0 0 4px;font-family:var(--display);font-size:17px}
+.tag2{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:99px;background:var(--pink-soft);color:var(--pink);margin-right:6px;vertical-align:2px}
+
+textarea{width:100%;min-height:96px;font:15px/1.5 var(--body);padding:10px 12px;border:1px solid var(--line2);border-radius:10px;resize:vertical}
+.saved{font:12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:18px}
+
+.next{background:var(--ink);color:#e7f1f5;border-radius:16px;padding:28px;margin-top:52px}
+.next h2{color:#fff}
+.next .kicker{color:#ff8db4}
+.next pre{background:#122f3c;border-color:#24495a;color:#d7ecf2}
+.next p{color:#c3d8e0}
+.next .copy{background:#122f3c;border-color:#24495a;color:#9fb9c3}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 0}
+
+@media (max-width:780px){
+  .hero{grid-template-columns:1fr;padding-top:34px}
+  .two,.three,.nb,.lab-grid{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr;gap:4px}
+  .topics{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .topics button{white-space:nowrap}
+  .stepper .rowx,.stepper .colh{grid-template-columns:1fr 22px 1fr}
+  .tl .lane{grid-template-columns:84px 1fr}.tl .axis{margin-left:84px}
+  .tl .lane .nm{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in" id="chap">
+  <a href="#picture">Big picture</a><a href="#fde">The FDE way</a><a href="#journey">One request</a><a href="#notebook">Concepts</a><a href="#labs">Try it</a><a href="#fix">Fix the code</a><a href="#check">Check yourself</a><a href="#practice">Practice</a><a href="#keep">Keep this</a><a href="#loop">Close the loop</a>
+</div></div>
+<div class="prog"><i id="prog"></i></div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">FDE Module 3 · Class 2 · Post-read</div>
+    <h1>Stopped at the <mark>door</mark></h1>
+    <p class="lede">Go back over why we use a framework, who really listens on the network, and how Pydantic checks every order before it gets in. Then break things on purpose in three small labs.</p>
+    <div class="meta"><span class="pill">About a 35-minute read</span><span class="pill">Nothing here is graded</span><span class="pill">Best on a laptop</span></div>
+  </div>
+  <div class="slip" aria-label="Farhan's five bad orders, each now rejected with 422">
+    <div class="top"><span>FARHAN'S FIVE · NOW</span><span>v2</span></div>
+    <div class="body" id="slip"></div>
+    <div class="foot"><span>every one stopped</span><button id="replay">Replay ↻</button></div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="picture">
+  <div class="kicker">01 · The big picture</div>
+  <h2>Where we are, and what we built</h2>
+  <p class="intro">Farhan Khan (Head of Customer Experience) sent us five orders that should never have got in. The only place that sees every order from every channel is the backend. So the backend has to check.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Order</th><th>What was wrong</th><th>What stops it now</th></tr>
+    <tr><td>104301</td><td>Email <code>asha@</code>: nothing after the @</td><td><code>EmailStr</code></td></tr>
+    <tr><td>104302</td><td>Channel <code>flipkart</code>: Meridian doesn't sell there</td><td>The <code>Channel</code> enum</td></tr>
+    <tr><td>104303</td><td>Quantity <code>-2</code>, total minus ₹998</td><td><code>Field(gt=0, le=10)</code></td></tr>
+    <tr><td>104304</td><td>Pincode <code>56001</code>: only 5 digits</td><td><code>Field(pattern=r"^[1-9][0-9]{5}$")</code></td></tr>
+    <tr><td>104305</td><td>No items, total ₹0</td><td><code>Field(min_length=1)</code> on items</td></tr>
+    <tr><td>The ₹1 trick</td><td>Caller sends its own price</td><td>Price comes from our own <code>CATALOG</code>; extra fields are ignored</td></tr>
+  </table></div>
+  <h3>The stack we built today</h3>
+  <div class="stack">
+    <div class="layer"><div><span class="tagx">Caller</span><b>curl, Postman, Cartwave, the website</b></div><div>Sends an HTTP request over the network.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer dark"><div><span class="tagx">Server program · ASGI</span><b>uvicorn</b></div><div>Listens on port 8000, reads the HTTP request, hands it to the app using the ASGI specification, and sends the reply back.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer dark"><div><span class="tagx">Framework</span><b>FastAPI = Starlette + Pydantic</b></div><div>Starlette does the web jobs (routing, requests, responses). Pydantic does the data jobs (checking, converting). FastAPI adds the free documentation.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer us"><div><span class="tagx">Application · our code</span><b>create_order(), get_order() …</b></div><div>Only Meridian's business rules. FastAPI calls these at the right moment.</div></div>
+  </div>
+  <div class="callout pink"><b class="t">The one-line diagnosis</b>Writing a server by hand means doing seven jobs in every endpoint: routing, parsing, validation, serialization, status codes, errors and documentation. A framework does them once, for every endpoint. We write only what is special about Meridian.</div>
+</section>
+
+<!-- 2 -->
+<section id="fde">
+  <div class="kicker">02 · The FDE way</div>
+  <h2>The decisions behind the code</h2>
+  <p class="intro">FastAPI gives you options. An FDE picks the option based on who is calling and what the business needs. These four questions come up on every client project.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Question</th><th>Option A</th><th>Option B</th><th>Ask yourself</th></tr>
+    <tr><td>How strict on types?</td><td>Lax (default): <code>"2"</code> becomes <code>2</code></td><td>Strict: <code>"2"</code> is rejected</td><td>Is the caller sending messy data I can't change, like a CSV?</td></tr>
+    <tr><td>Unknown fields?</td><td>Ignore (default)</td><td>Forbid: 422</td><td>Will a partner add new fields without telling us?</td></tr>
+    <tr><td>What goes out?</td><td>Return the whole record</td><td><code>response_model</code> filters it</td><td>Is anything inside for staff only?</td></tr>
+    <tr><td>Error shape?</td><td>FastAPI's default <code>{"detail": ...}</code></td><td>Our own <code>{"error": ...}</code> via handlers</td><td>Can support find this request in the logs?</td></tr>
+  </table></div>
+  <h3>Practise: pick the better call</h3>
+  <div id="picks"></div>
+</section>
+
+<!-- 3 -->
+<section id="journey">
+  <div class="kicker">03 · One request, start to end</div>
+  <h2>Follow POST /v1/orders</h2>
+  <p class="intro">Cartwave sends a new order to Meridian. Step through what happens between the request arriving and the reply going back.</p>
+  <div class="panel stepper">
+    <div class="colh"><span>At a restaurant</span><span></span><span>In Meridian's v2</span></div>
+    <div id="steps"></div>
+    <div class="stepcap" id="stepcap" aria-live="polite"></div>
+    <div class="ctl"><button class="btn ghost" id="sback">Back</button><button class="btn pink" id="snext">Next step</button><span class="mono small muted" id="scount"></span></div>
+  </div>
+  <div class="callout tip"><b class="t">Watch it again</b>The class animations show this journey, the waiter story and the exception flow. Your instructor shares the links after class.</div>
+</section>
+
+<!-- 4 -->
+<section id="notebook">
+  <div class="kicker">04 · Reference</div>
+  <h2>The concept notebook</h2>
+  <p class="intro">Every idea from class, one at a time, with the code. Pick a topic.</p>
+  <div class="nb">
+    <div class="topics" role="tablist" id="topics"></div>
+    <div class="panel topic" id="topic" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="labs">
+  <div class="kicker">05 · Try it yourself</div>
+  <h2>Three small labs</h2>
+  <p class="intro">Each lab is one trap from class. Break it on purpose, then fix it. Every response here was checked against real FastAPI.</p>
+
+  <h3>Lab 1 · Who handles this URL?</h3>
+  <p class="muted">FastAPI checks routes from top to bottom and uses the first path that matches. Pick an order of routes, then send a URL.</p>
+  <div class="panel">
+    <div class="ctl"><span class="seg" role="group" aria-label="Route order"><button aria-pressed="true" data-ro="bad">stats written last</button><button aria-pressed="false" data-ro="good">stats written first</button></span></div>
+    <div class="lbl">Routes, in the order they appear in main.py</div>
+    <div class="routes" id="routes"></div>
+    <div class="lbl">Send</div>
+    <div class="urls" id="urls"></div>
+    <div class="resp" id="rresp"><span class="dim">Pick a URL to send.</span></div>
+    <div class="fb" id="rfb"></div>
+  </div>
+
+  <h3>Lab 2 · Pydantic at the door</h3>
+  <p class="muted">The model is <code>quantity: int = Field(gt=0, le=10)</code>. Pick what the caller sends and how strict we are.</p>
+  <div class="panel lab-grid">
+    <div>
+      <div class="lbl">Caller sends "quantity":</div>
+      <div class="chips" id="qv"></div>
+      <div class="lbl">Mode</div>
+      <span class="seg" role="group" aria-label="Strictness"><button aria-pressed="true" data-md="lax">Lax (default)</button><button aria-pressed="false" data-md="strict">Strict</button></span>
+      <div class="lbl">Caller also sends "price": 1</div>
+      <span class="seg" role="group" aria-label="Extra fields"><button aria-pressed="true" data-ex="no">No</button><button aria-pressed="false" data-ex="ignore">Yes · extra="ignore"</button><button aria-pressed="false" data-ex="forbid">Yes · extra="forbid"</button></span>
+    </div>
+    <div>
+      <div class="lbl">What Meridian replies</div>
+      <div class="resp" id="presp"></div>
+      <div class="fb" id="pfb"></div>
+    </div>
+  </div>
+
+  <h3>Lab 3 · The waiter who waits</h3>
+  <p class="muted">Three requests arrive. A and B each have to wait 5 seconds for ShipFast. C is quick: 0.2 seconds of work. How long does each caller wait?</p>
+  <div class="panel">
+    <div class="ctl"><span class="seg" role="group" aria-label="Server setup"><button aria-pressed="true" data-wm="w1">WSGI · 1 worker</button><button aria-pressed="false" data-wm="w2">WSGI · 2 workers</button><button aria-pressed="false" data-wm="asgi">ASGI · app pauses while waiting</button></span><button class="btn pink" id="wrun">Run</button></div>
+    <div class="tl" id="tl"></div>
+    <div class="legend"><span><i style="background:repeating-linear-gradient(45deg,#e8c6d2,#e8c6d2 3px,#f3dce4 3px,#f3dce4 6px)"></i>stuck in the queue</span><span><i style="background:var(--teal)"></i>being worked on</span><span><i style="background:#9fb6bf"></i>paused, waiting on ShipFast (worker is free)</span></div>
+    <div class="stat" id="wstat"></div>
+  </div>
+  <div class="callout warn"><b class="t">Remember the fine print</b>ASGI <i>allows</i> the app to pause. It doesn't <i>make</i> it pause. Writing code that really pauses is Class 4, along with Vikram Shetty's (CTO) checkout freeze.</div>
+</section>
+
+<!-- 6 -->
+<section id="fix">
+  <div class="kicker">06 · Code practice</div>
+  <h2>Fix the code</h2>
+  <p class="intro">Each snippet runs, but it does something wrong. Read the symptom, decide the fix, then reveal ours.</p>
+  <div id="fixes"></div>
+</section>
+
+<!-- 7 -->
+<section id="check">
+  <div class="kicker">07 · Check yourself</div>
+  <h2>Six quick questions</h2>
+  <p class="intro">Pick an answer to see why it's right or wrong. Change your mind as often as you like.</p>
+  <p class="score" id="score">Score: 0 of 6</p>
+  <div id="quiz"></div>
+</section>
+
+<!-- 8 -->
+<section id="practice">
+  <div class="kicker">08 · Practice</div>
+  <h2>Homework, with sample answers</h2>
+  <p class="intro">These are the homework tasks from class. Try each one yourself first. The sample code was run and tested against FastAPI 0.165.</p>
+
+  <div class="task"><h4><span class="tag2">Homework 1</span>Customers</h4>Build <code>POST /v1/customers</code> and <code>GET /v1/customers/{customer_id}</code>. Use a <code>CustomerCreate</code> input model (name, <code>EmailStr</code>, and a 10-digit Indian mobile number checked with a <code>pattern</code>) and a <code>CustomerOut</code> output model. Every error must come out in our <code>{"error": ...}</code> format.</div>
+  <details><summary>Sample code (add it to your main.py)</summary><div class="in">
+    <div class="codeblock"><pre>class CustomerCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    mobile: str = Field(pattern=r"^[6-9][0-9]{9}$")   # 10 digits, Indian mobiles start with 6, 7, 8 or 9
+
+
+class CustomerOut(BaseModel):
+    customer_id: int
+    name: str
+    email: EmailStr
+    mobile: str
+    created_at: datetime
+
+
+class CustomerNotFound(Exception):
+    def __init__(self, customer_id: int):
+        self.customer_id = customer_id
+
+
+@app.exception_handler(CustomerNotFound)
+def customer_not_found_handler(request: Request, exc: CustomerNotFound):
+    return JSONResponse(status_code=404,
+                        content=error_body("CUSTOMER_NOT_FOUND", f"No customer with ID {exc.customer_id}"))
+
+
+CUSTOMERS: dict[int, dict] = {}
+next_customer_id = 501
+
+
+@app.post("/v1/customers", response_model=CustomerOut, status_code=201)
+def create_customer(customer: CustomerCreate):
+    global next_customer_id
+    record = {
+        "customer_id": next_customer_id,
+        **customer.model_dump(),
+        "created_at": datetime.now(timezone.utc),
+    }
+    CUSTOMERS[next_customer_id] = record
+    next_customer_id += 1
+    return record
+
+
+@app.get("/v1/customers/{customer_id}", response_model=CustomerOut)
+def get_customer(customer_id: int):
+    customer = CUSTOMERS.get(customer_id)
+    if customer is None:
+        raise CustomerNotFound(customer_id)
+    return customer</pre><button class="copy">Copy</button></div>
+    <p class="small">What you should see when you test it:</p>
+    <pre>POST /v1/customers  {"name": "Asha Rao", "email": "asha@mail.in", "mobile": "9876543210"}
+-> 201  {"customer_id": 501, "name": "Asha Rao", ..., "created_at": "..."}
+
+GET /v1/customers/999
+-> 404  {"error": {"code": "CUSTOMER_NOT_FOUND", "message": "No customer with ID 999", "request_id": "req_..."}}
+
+POST /v1/customers  {"name": "A", "email": "x@", "mobile": "12345"}
+-> 422  {"error": {"code": "VALIDATION_FAILED", ..., "details": [
+          {"field": "body.name",   "problem": "String should have at least 2 characters"},
+          {"field": "body.email",  "problem": "value is not a valid email address: ..."},
+          {"field": "body.mobile", "problem": "String should match pattern '^[6-9][0-9]{9}$'"}]}}</pre>
+    <p class="small muted">Notice: you wrote no new code for the 422. The validation handler from class already covers every model. And all three problems come back together, not one at a time.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 2</span>Order stats, without the trap</h4>Add <code>GET /v1/orders/stats</code>, which returns the number of orders in each status. Place it correctly so it doesn't fall into the route order trap. Then check that <code>GET /v1/orders/104223</code> still works.</div>
+  <details><summary>Sample code</summary><div class="in">
+    <div class="codeblock"><pre># Put this ABOVE @app.get("/v1/orders/{order_id}") in main.py
+@app.get("/v1/orders/stats")
+def order_stats():
+    counts: dict[str, int] = {}
+    for order in ORDERS.values():
+        counts[order["status"]] = counts.get(order["status"], 0) + 1
+    return {"total": len(ORDERS), "by_status": counts}</pre><button class="copy">Copy</button></div>
+    <pre>After two orders, one of them cancelled:
+GET /v1/orders/stats   -> 200  {"total": 2, "by_status": {"placed": 1, "cancelled": 1}}
+GET /v1/orders/104223  -> 200  (the order, as before)</pre>
+    <p class="small muted">If you wrote it below <code>{order_id}</code>, you get 422: FastAPI tried to read <code>"stats"</code> as an order ID. Fixed paths go first.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 3</span>Lax or strict?</h4>Alpenmarkt's CSV rows will send quantity as text, like <code>"3"</code>. Meridian's website sends real numbers. Decide lax or strict for each, and write three lines explaining your choice, the way you'd explain it to Divya Nair (Head of Channels).</div>
+  <details><summary>A sample answer</summary><div class="in">
+    <p>"Divya, for Alpenmarkt we keep lax mode: a CSV file only has text, so <code>"3"</code> must be read as 3, and Pydantic still rejects things like <code>"three"</code> or <code>"2.5"</code>. For our own website we use strict mode, because our own frontend should always send a real number. If it ever sends text, that's a bug in our code, and we want to catch it on day one instead of hiding it."</p>
+    <p class="small muted">The idea: be tolerant with data you can't control, strict with data you can. Either way, the business rules (more than 0, at most 10) still apply.</p></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 4</span>FDE practice: reply on Slack</h4>Cartwave's developer asks how to read Meridian's errors. Write your Slack reply in under 100 words, with one example error and a pointer to the <code>/docs</code> page.</div>
+  <details><summary>A sample reply</summary><div class="in">
+    <p>Hi! Every error from Meridian has the same shape, with the right status code:</p>
+    <pre>422 {"error": {"code": "VALIDATION_FAILED",
+              "message": "Request has invalid fields",
+              "request_id": "req_a9dd00",
+              "details": [{"field": "body.items.0.quantity",
+                           "problem": "Input should be greater than 0"}]}}</pre>
+    <p>4xx means fix the request, don't retry it as is. 5xx means our side: retry later. If you're stuck, send us the <code>request_id</code> and we'll find it in our logs. All fields and rules are on our <code>/docs</code> page.</p>
+    <p class="small muted">About 80 words. One example, the retry rule, and the request_id.</p></div></details>
+</section>
+
+<!-- 9 -->
+<section id="keep">
+  <div class="kicker">09 · Keep this</div>
+  <h2>Cheat sheet</h2>
+  <p class="intro">Screenshot it, print it, pin it. Class 3 starts from exactly this code.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Idea</th><th>In one line</th><th>In code</th></tr>
+    <tr><td>Library vs framework</td><td>You call a library. A framework calls you</td><td>FastAPI calls <code>get_order()</code></td></tr>
+    <tr><td>Server program vs app</td><td>Listens and speaks HTTP / decides the answer</td><td>uvicorn / our <code>main.py</code></td></tr>
+    <tr><td>WSGI vs ASGI</td><td>Older spec, a worker waits / newer spec, the app may pause</td><td>Flask, Django / FastAPI, Starlette</td></tr>
+    <tr><td>Run it</td><td>Development mode with hot reload</td><td><code>fastapi dev main.py</code></td></tr>
+    <tr><td>Path operation</td><td>One path plus one method</td><td><code>@app.get("/v1/orders/{order_id}")</code></td></tr>
+    <tr><td>Path parameter</td><td>In <code>{ }</code> in the path: which one</td><td><code>order_id: int</code></td></tr>
+    <tr><td>Query parameter</td><td>Not in the path. No default = required</td><td><code>limit: int = Query(default=20, ge=1, le=100)</code></td></tr>
+    <tr><td>Route order</td><td>First match wins. Fixed paths first</td><td><code>/stats</code> above <code>/{order_id}</code></td></tr>
+    <tr><td>Pydantic model</td><td>The schema as a class</td><td><code>class OrderCreate(BaseModel)</code></td></tr>
+    <tr><td>Field rules</td><td>Numbers, lengths, patterns</td><td><code>Field(gt=0, le=10)</code>, <code>Field(min_length=1)</code></td></tr>
+    <tr><td>Coercion</td><td>Lax converts <code>"2"</code> and <code>true</code>; rejects <code>"2.5"</code></td><td><code>StrictInt</code>, <code>ConfigDict(strict=True)</code></td></tr>
+    <tr><td>Extra fields</td><td>Ignored by default</td><td><code>ConfigDict(extra="forbid")</code></td></tr>
+    <tr><td>Own rule</td><td>A check across a field</td><td><code>@field_validator("items")</code> + <code>@classmethod</code></td></tr>
+    <tr><td>Response model</td><td>Filters, checks, documents what goes out</td><td><code>response_model=OrderOut</code></td></tr>
+    <tr><td>Status codes</td><td>201 create, 204 delete, 404, 409, 422</td><td><code>status_code=201</code></td></tr>
+    <tr><td>Errors</td><td>Raise, don't return. One shape</td><td><code>@app.exception_handler(...)</code></td></tr>
+    <tr><td>Routing's 404/405</td><td>Raised by Starlette, the parent class</td><td>Handle <code>starlette.exceptions.HTTPException</code></td></tr>
+    <tr><td>Docs</td><td>OpenAPI file, two pages that show it</td><td><code>/openapi.json</code>, <code>/docs</code>, <code>/redoc</code></td></tr>
+    <tr><td>Memory</td><td>Not storage. Restart wipes it; each worker has its own copy</td><td><code>ORDERS = {}</code> until Class 5</td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section id="loop">
+  <div class="kicker">10 · Close the loop</div>
+  <h2>Before you go</h2>
+  <p class="intro">Two minutes. Your answers stay in this browser only.</p>
+  <div class="panel">
+    <p><b>Vikram Shetty (CTO) says:</b> "The v2 demo is great. For the Mega Sale, let's just run it with 8 workers so it handles more load. We can add the database later."</p>
+    <p>Write the first question you'd ask him, and one thing that worries you about his idea.</p>
+    <textarea id="refl" aria-label="Your reflection"></textarea>
+    <div class="saved" id="saved"></div>
+    <details style="margin-top:10px"><summary>What an FDE might say</summary><div class="in"><p>First question: "How many orders do we expect per minute on the sale day?" (get a number before choosing a fix). The worry: today our orders live in <code>ORDERS</code>, a Python dict in memory. With 8 workers there are 8 separate dicts. An order created by worker 1 is invisible to worker 2, so the customer can get a 404 for their own order a second later. And any restart wipes everything. More workers help only once all of them share one real database. That's Class 5.</p></div></details>
+  </div>
+  <h3>Exit ticket</h3>
+  <ol>
+    <li>In your own words: why does <code>GET /v1/orders/stats</code> give 422 when it's written below <code>/v1/orders/{order_id}</code>?</li>
+    <li>Name one thing <code>response_model</code> did for Meridian that the endpoint code didn't do.</li>
+    <li>Why did our handler have to be registered on Starlette's <code>HTTPException</code>, not FastAPI's?</li>
+  </ol>
+</section>
+
+<div class="next">
+  <div class="kicker">Next up · Class 3</div>
+  <h2>From one file to a real codebase</h2>
+  <p style="margin-top:12px">Our <code>main.py</code> is already 180 lines, and customers, products and the partner webhooks are still to come. Next class we split it into separate files and layers, so every piece of code has one clear home. We share common things like "get the order or return 404" using <b>dependency injection</b>, which means FastAPI hands each endpoint the things it needs. And we move settings and secrets, like ShipFast's API key, out of the code. Keep today's final <code>main.py</code> handy. This is the starting point:</p>
+  <div class="codeblock"><pre>meridian-v2/
+  .venv/
+  main.py        &lt;- 180 lines: models, error handlers, endpoints, the ORDERS dict
+                    Class 3 splits this into files and layers</pre><button class="copy">Copy</button></div>
+</div>
+
+<footer>FDE Module 3 · Class 2 post-read · Stopped at the Door</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  /* chapter bar + progress */
+  var links=$$('#chap a'),secs=links.map(function(a){return $(a.getAttribute('href'))});
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    $('#prog').style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+    if(cur>-1){var a=links[cur],bar=$('#chap');if(a.offsetLeft<bar.scrollLeft||a.offsetLeft+a.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=a.offsetLeft-20}
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  /* hero */
+  var H=[['104301','asha@','EmailStr'],['104302','flipkart','Channel enum'],['104303','qty -2','gt=0'],['104304','pin 56001','pattern'],['104305','no items','min_length=1']];
+  var sl=$('#slip');
+  H.forEach(function(h){sl.appendChild(el('div','r','<span>'+h[0]+'</span><span>'+h[1]+' <span class="why">· '+h[2]+'</span></span><span class="st">422</span>'))});
+  var timers=[];
+  function replay(){timers.forEach(clearTimeout);timers=[];var rs=$$('.r',sl);rs.forEach(function(r){r.classList.remove('on')});
+    rs.forEach(function(r,i){timers.push(setTimeout(function(){r.classList.add('on')},500+i*550))})}
+  $('#replay').addEventListener('click',replay);replay();
+
+  /* copy */
+  function bindCopy(root){$$('.copy',root).forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)},function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })})}
+  bindCopy(document);
+
+  /* choice widget */
+  function choice(host,q,opts,right,why,wrongWhy,onAns){
+    var d=el('div','q');d.innerHTML='<p class="qt">'+q+'</p><div class="opts"></div><div class="fb"></div>';
+    opts.forEach(function(o,i){var b=el('button','opt',o);b.addEventListener('click',function(){
+      $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+      var fb=$('.fb',d);
+      if(i===right){b.classList.add('right');fb.className='fb good';fb.innerHTML=why}
+      else{b.classList.add('wrong');fb.className='fb bad';fb.innerHTML=(wrongWhy&&wrongWhy[i])||'Not quite. Try another.'}
+      if(onAns)onAns(i===right);
+    });$('.opts',d).appendChild(b)});
+    host.appendChild(d);return d;
+  }
+
+  /* FDE picks */
+  var P=$('#picks');
+  [['Divya Nair (Head of Channels): "Alpenmarkt\'s new file has a column called <code>gift_wrap</code>. We don\'t use it. Their upload is failing with 422 extra_forbidden."',
+    ['Switch the Alpenmarkt model to <code>extra="ignore"</code> so unknown columns are dropped','Ask Alpenmarkt to remove the column from every file','Add a <code>gift_wrap</code> field to our model and never use it'],0,
+    'Yes. Partners add fields without warning. For data from outside, ignore what you don\'t need. Keep <code>forbid</code> for your own internal callers, where an unknown field usually means a typo.',
+    {1:'That puts your fix on their roadmap. You don\'t control their file, and the next new column breaks you again.',2:'That works for this one column only. The next new column breaks the upload again.'}],
+   ['Farhan Khan (Head of CX): "Support can\'t find which request failed. Every error just says <code>{"detail": "Not Found"}</code>."',
+    ['Write a try/except in every endpoint that builds the error','Register exception handlers once that return one error shape with a <code>request_id</code>','Return status 200 with an error message inside, so callers always get JSON'],1,
+    'Right. One handler per exception type, written once, works for every endpoint. The <code>request_id</code> lets support find the exact request in the logs.',
+    {0:'That copies the same code into every endpoint, and someone will forget one.',2:'That\'s the "200 with an error inside" lie from Class 1. The caller\'s code will think it worked.'}]
+  ].forEach(function(p){
+    var d=el('div','pick');d.innerHTML='<blockquote>'+p[0]+'</blockquote>';P.appendChild(d);
+    var c=choice(d,'Your call?',p[1],p[2],p[3],p[4]);c.style.border='0';c.style.padding='0';c.style.margin='0';
+  });
+
+  /* stepper */
+  var S=[
+    ['A customer walks in and gives an order','Cartwave sends <code>POST /v1/orders</code> with a JSON body','The <b>caller</b> could be anyone: Cartwave, the website, curl.'],
+    ['The waiter takes the order at the door','<b>uvicorn</b> accepts the connection on port 8000 and reads the HTTP request','uvicorn is the <b>server program</b>. It speaks HTTP. It doesn\'t know Meridian\'s rules.'],
+    ['The waiter hands the slip to the kitchen in the agreed format','uvicorn passes the request to our app using <b>ASGI</b>','ASGI is the <b>specification</b> both sides follow, like a standard plug shape.'],
+    ['The head chef decides which cook makes this dish','<b>Starlette</b> routing finds the first matching path operation: <code>create_order</code>','First match wins, top to bottom. That\'s why fixed paths go first.'],
+    ['Someone checks the order slip before cooking','<b>Pydantic</b> parses the JSON into <code>OrderCreate</code> and checks every rule','Anything wrong? 422 right here, with every problem listed. Our function never runs.'],
+    ['The cook makes the dish','<b>Our function</b> runs: catalog price, total, save in <code>ORDERS</code>','The only code we wrote. Pure Meridian business rules.'],
+    ['Plating: only what the customer ordered goes on the plate','<b>response_model</b> keeps only <code>OrderOut</code>\'s fields and checks them','<code>fraud_score</code> and <code>internal_note</code> never leave the building.'],
+    ['The waiter brings the plate','JSON goes back with <b>201 Created</b>','Serialization: Python object to JSON text. Plus the right status code.']
+  ];
+  var sh=$('#steps'),si=0;
+  S.forEach(function(s){var r=el('div','rowx');r.innerHTML='<div class="cell">'+s[0]+'</div><div class="eq">=</div><div class="cell">'+s[1]+'</div>';sh.appendChild(r)});
+  function paintS(){$$('.rowx',sh).forEach(function(r,i){r.classList.toggle('on',i===si);r.classList.toggle('past',i<si)});$('#stepcap').innerHTML=S[si][2];$('#scount').textContent='Step '+(si+1)+' of '+S.length;$('#sback').disabled=si===0;$('#snext').textContent=si===S.length-1?'Start over':'Next step'}
+  $('#snext').addEventListener('click',function(){si=si===S.length-1?0:si+1;paintS()});
+  $('#sback').addEventListener('click',function(){if(si>0){si--;paintS()}});paintS();
+
+  /* notebook */
+  var T=[
+    ['Library vs framework','<p>A library is like a toolbox: you pick up a tool when <i>you</i> need it. A framework is like a restaurant kitchen with a head chef: the chef calls you when it\'s your turn to cook.</p><pre>Library   = ready-made code that YOUR code calls. You control the flow.\n            json.dumps(...), requests.get(...)\nFramework = ready-made code that controls the flow and calls YOUR code\n            at the right moment. You fill in only the business part.</pre><p>This flip is called <b>inversion of control</b>: "Don\'t call us, we\'ll call you."</p><p>The seven jobs every endpoint needs: routing, parsing, validation, serialization, status codes, errors, documentation. By hand, you write all seven in every endpoint. Our hand-written <code>http.server</code> version replied <code>200 null</code> for a missing order and <code>curl: (52) Empty reply from server</code> for <code>/abc</code>.</p>','You call a library. A framework calls you.'],
+    ['Server program vs app','<pre>Server program = listens on a port, accepts connections, reads HTTP requests,\n                 sends HTTP responses.          Restaurant: the waiters.\nApplication    = our code that decides what the response should be.\n                                                Restaurant: the kitchen.</pre><p>They are separate programs, so they need agreed rules to talk. A <b>specification</b> is a written document of rules two pieces of software follow. In Python, official standards are <b>PEPs</b> (Python Enhancement Proposals).</p><p>Socket = server program. Plug = our app. The spec = the standard pin shape. Any plug fits any socket.</p><p>A <b>worker</b> is one running copy of the app inside the server program.</p>','uvicorn listens. FastAPI and our code decide.'],
+    ['WSGI vs ASGI','<pre>WSGI (PEP 333 / 3333, 2003)    one request in -> app runs -> one response out.\n                                While a worker handles one request, it can\'t do anything else.\n                                Flask, classic Django. Server programs: Gunicorn, uWSGI.\n\nASGI (by the Django project,   the app may PAUSE while it waits (ShipFast, database),\n      not a PEP)                and the server works on other requests meanwhile.\n                                Also long-lived connections like WebSockets (Class 14).\n                                FastAPI, Starlette. Server program: uvicorn.</pre><p>Our <code>http.server</code> test: a fast request took 4.7 seconds because it waited behind a slow one. Try Lab 3.</p>','ASGI allows pausing. It doesn\'t guarantee it. That\'s Class 4.'],
+    ['First endpoint','<pre>from fastapi import FastAPI\n\napp = FastAPI(title="Meridian Order Service v2", version="0.1.0")\n\n@app.get("/")\ndef hello():\n    return {"message": "Hello, Meridian!"}</pre><p>A <b>decorator</b> is a function written with <code>@</code> above another function. <code>@app.get("/")</code> registers <code>hello()</code> for <code>GET /</code>.</p><p>A <b>path operation</b> is one path plus one HTTP method. The function under it is the path operation function.</p><p>Run it with <code>fastapi dev main.py</code>. It serves on <code>127.0.0.1</code> (localhost, this same computer) at port <code>8000</code>, with <b>hot reload</b>: it restarts whenever you save. Development only.</p>','The decorator says WHEN. The function says WHAT.'],
+    ['Path & query parameters','<pre>@app.get("/v1/orders/{order_id}")\ndef get_order(order_id: int): ...           # path: WHICH one\n\n@app.get("/v1/orders")\ndef list_orders(status: str | None = None,   # query: HOW to fetch the list\n                channel: Channel | None = None,\n                limit: int = Query(default=20, ge=1, le=100)): ...</pre><p>A <b>type hint</b> like <code>order_id: int</code> is ignored by Python itself. FastAPI reads it: converts <code>"104223"</code> to <code>104223</code>, checks it, documents it. <code>/v1/orders/abc</code> gives 422 with <code>int_parsing</code>.</p><p>A parameter not in the path is a query parameter. No default value means <b>required</b>: <code>status: str</code> alone breaks <code>GET /v1/orders</code> with 422 "Field required".</p>','In { } = path. Not in { } = query. No default = required.'],
+    ['Route order','<p>FastAPI checks routes top to bottom. The first path that matches wins, even if the value then fails the type check.</p><pre>@app.get("/v1/orders/{order_id}")   # written first: catches "stats" too\n@app.get("/v1/orders/stats")        # never reached\n\nGET /v1/orders/stats -> 422 int_parsing on order_id</pre><p>Fix: write fixed paths like <code>/v1/orders/stats</code> above paths with parameters. Try Lab 1.</p>','Fixed paths first.'],
+    ['Pydantic models','<pre>class OrderItem(BaseModel):\n    sku: str\n    quantity: int = Field(gt=0, le=10)\n\nclass Address(BaseModel):\n    line1: str = Field(min_length=3, max_length=200)\n    city: str = Field(min_length=2)\n    pincode: str = Field(pattern=r"^[1-9][0-9]{5}$")\n\nclass OrderCreate(BaseModel):\n    customer_email: EmailStr\n    channel: Channel\n    items: list[OrderItem] = Field(min_length=1)\n    shipping_address: Address          # a nested model</pre><p><b>Schema</b>: the shape data must have. <b>Validation</b>: checking data against it. <b>Parsing</b>: JSON to a checked Python object. <b>Serialization</b>: back to JSON.</p><p>The if-else pile we replaced: 200 for every error, stopped at the first problem, copied into every endpoint, missed <code>"asha@"</code>, and hid the rules from callers.</p>','Describe the shape once. Pydantic checks it everywhere.'],
+    ['Lax, strict, extra fields','<pre>Lax (default)   "2" -> 2    true -> 1    "2.5" -> 422    2.5 -> 422\nStrict          "2" -> 422  true -> 422  only a real integer passes\n\nOne field:      quantity: StrictInt\nWhole model:    model_config = ConfigDict(strict=True)\n\nextra="ignore" (default)  unknown fields are dropped silently\nextra="forbid"            unknown fields -> 422 extra_forbidden</pre><p><b>Coercion</b> means converting input into the declared type. Lax is friendly to messy partner data. Strict catches your own bugs. Try Lab 2.</p>','Tolerant with data you can\'t control, strict with data you can.'],
+    ['Validators','<pre>@field_validator("items")          # run this check on the "items" field\n@classmethod                       # Pydantic needs this line\ndef no_duplicate_skus(cls, items):\n    skus = [i.sku for i in items]\n    if len(skus) != len(set(skus)):\n        raise ValueError("same SKU appears twice; send one line with a higher quantity")\n    return items</pre><p>Use a validator for a rule that <code>Field</code> can\'t express. Raise <code>ValueError</code>; Pydantic turns it into a 422 with your message.</p>','Your own rules, in the same 422 as everything else.'],
+    ['Response model & status codes','<pre>@app.post("/v1/orders", response_model=OrderOut, status_code=201)</pre><p><code>response_model</code> does three things to whatever the function returns:</p><ol><li><b>Filters</b>: drops fields not in <code>OrderOut</code>, like <code>fraud_score</code></li><li><b>Checks</b>: if our own output breaks the model, that\'s our bug: 500</li><li><b>Documents</b>: shows the exact shape on <code>/docs</code></li></ol><p>Separate input and output models: the caller never sends <code>order_id</code> or <code>total</code>, but always gets them back.</p><p>201 for create. 204 for delete, with no body. A second DELETE gives 404, and that\'s fine: idempotency is about the server\'s state, not the response.</p>','What goes out is a decision, not an accident.'],
+    ['Errors & handlers','<p><b>Raise, don\'t return.</b> <code>raise HTTPException(status_code=404, detail="Order not found")</code> stops the function and sends the error.</p><p>An <b>exception handler</b> is one function FastAPI calls whenever a given exception comes out of any endpoint. Write it once; it works everywhere.</p><pre>@app.exception_handler(OrderNotFound)             # our own 404\n@app.exception_handler(RequestValidationError)    # every 422 from Pydantic\n@app.exception_handler(StarletteHTTPException)    # every HTTPException, AND\n                                                  # routing\'s own 404 and 405</pre><p>The trap: routing\'s 404 (<code>/nope</code>) and 405 (<code>PUT</code> on a GET path) are raised by Starlette, before our code runs. FastAPI\'s <code>HTTPException</code> is a child of Starlette\'s, so a handler on the child misses them. Register it on the parent.</p>','One error shape for every error, with a request_id.'],
+    ['OpenAPI & docs','<pre>OpenAPI    = a standard format describing an API: every path, method, parameter,\n             request and response schema. JSON or YAML. FastAPI builds it at /openapi.json\nSwagger UI = interactive page: read it and try the calls.   /docs\nReDoc      = clean read-only page from the same file.       /redoc</pre><p>Because it comes from the code, it can\'t go out of date. Partners can generate a <b>client library</b> from it. In production you may turn the pages off with <code>FastAPI(docs_url=None, redoc_url=None)</code>.</p>','The contract from Class 1, written for you by FastAPI.'],
+    ['Memory is not storage','<pre>ORDERS: dict[int, dict] = {}\nnext_id = 104223</pre><p>Three problems with keeping orders in a Python dict:</p><ol><li>Every restart wipes it, including every hot reload</li><li>Each worker has its own copy, so worker 2 can\'t see worker 1\'s order</li><li><code>next_id += 1</code> with two requests at once can give two orders the same ID (Class 6)</li></ol>','Fine for learning. Class 5 replaces it with PostgreSQL.']
+  ];
+  var th=$('#topics');
+  T.forEach(function(t,i){var b=el('button','',t[0]);b.setAttribute('role','tab');b.addEventListener('click',function(){showT(i)});th.appendChild(b)});
+  function showT(i){$$('button',th).forEach(function(b,j){b.setAttribute('aria-selected',i===j)});$('#topic').innerHTML='<h3>'+T[i][0]+'</h3>'+T[i][1]+'<div class="take"><b>Takeaway.</b> '+T[i][2]+'</div>'}
+  showT(0);
+
+  /* Lab 1: route order */
+  var ro='bad',RT={
+    bad:[['/v1/orders','list_orders'],['/v1/orders/{order_id}','get_order'],['/v1/orders/stats','order_stats']],
+    good:[['/v1/orders','list_orders'],['/v1/orders/stats','order_stats'],['/v1/orders/{order_id}','get_order']]};
+  var U=['/v1/orders/stats','/v1/orders/104223','/v1/orders/abc','/v1/orders/104223/refund'],usel=null;
+  function paintRoutes(hit,tried){var r=$('#routes');r.innerHTML='';RT[ro].forEach(function(x,i){var c='route';if(hit===i)c+=' hit';else if(tried!=null&&i<tried)c+=' skip';r.appendChild(el('div',c,'<span class="n">'+(i+1)+'</span><span class="m">GET</span><span>'+x[0]+'</span><span class="muted">→ '+x[1]+'()</span>'))})}
+  function matches(pat,url){var a=pat.split('/'),b=url.split('/');if(a.length!==b.length)return false;for(var i=0;i<a.length;i++){if(a[i].charAt(0)==='{')continue;if(a[i]!==b[i])return false}return true}
+  function sendU(u){
+    usel=u;$$('#urls button').forEach(function(b){b.classList.toggle('sel',b.dataset.u===u)});
+    var rts=RT[ro],hit=-1;for(var i=0;i<rts.length;i++){if(matches(rts[i][0],u)){hit=i;break}}
+    var out,fb,cls;
+    if(hit<0){paintRoutes(null,rts.length);out='<span class="s4">HTTP/1.1 404 Not Found</span>\n{"detail":"Not Found"}';fb='No route matched at all, so routing (Starlette) answered 404 before any of our code ran. This is the default shape. With our handler registered on Starlette\'s HTTPException, it comes out in our {"error": ...} format instead.';cls='fb'}
+    else{paintRoutes(hit,hit);var r=rts[hit];
+      if(r[1]==='order_stats'){out='<span class="s2">HTTP/1.1 200 OK</span>\n{"total":3,"by_status":{"placed":2,"cancelled":1}}';fb='Route '+(hit+1)+' matched, and it\'s the one we wanted.';cls='fb good'}
+      else if(r[1]==='get_order'){var v=u.split('/').pop();
+        if(/^\d+$/.test(v)){out='<span class="s2">HTTP/1.1 200 OK</span>\n{"order_id":'+v+',"status":"placed","channel":"website",...}';fb='Route '+(hit+1)+' matched and "'+v+'" converted to an int. All good.';cls='fb good'}
+        else{out='<span class="s4">HTTP/1.1 422 Unprocessable Content</span>\n{"detail":[{"type":"int_parsing","loc":["path","order_id"],\n  "msg":"Input should be a valid integer, unable to parse string as an integer",\n  "input":"'+v+'"}]}';
+          fb=v==='stats'?'<b>The trap.</b> Route '+(hit+1)+' matched first, because {order_id} matches any text. Then "stats" failed the int check. order_stats() never ran. Switch to "stats written first".':'Route '+(hit+1)+' matched, then "'+v+'" failed the int check. This 422 is correct: abc is not an order ID.';cls=v==='stats'?'fb bad':'fb'}}
+      else{out='<span class="s2">HTTP/1.1 200 OK</span>\n[ ...orders... ]';fb='';cls='fb'}}
+    $('#rresp').innerHTML=out;var f=$('#rfb');f.className=cls;f.innerHTML=fb;
+  }
+  U.forEach(function(u){var b=el('button','',esc(u));b.dataset.u=u;b.addEventListener('click',function(){sendU(u)});$('#urls').appendChild(b)});
+  $$('[data-ro]').forEach(function(b){b.addEventListener('click',function(){ro=b.dataset.ro;$$('[data-ro]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});if(usel)sendU(usel);else paintRoutes()})});
+  paintRoutes();
+
+  /* Lab 2: pydantic (results verified with Pydantic 2.14) */
+  var V=[['2','2'],['"2"','"2"'],['"2.5"','"2.5"'],['2.5','2.5'],['-2','-2'],['11','11'],['true','true'],['"two"','"two"']];
+  var LAX={'2':[1,'2'],'"2"':[1,'2'],'"2.5"':[0,'int_parsing','Input should be a valid integer, unable to parse string as an integer'],'2.5':[0,'int_from_float','Input should be a valid integer, got a number with a fractional part'],'-2':[0,'greater_than','Input should be greater than 0'],'11':[0,'less_than_equal','Input should be less than or equal to 10'],'true':[1,'1'],'"two"':[0,'int_parsing','Input should be a valid integer, unable to parse string as an integer']};
+  var STRICT={'2':[1,'2'],'-2':[0,'greater_than','Input should be greater than 0'],'11':[0,'less_than_equal','Input should be less than or equal to 10']};
+  var NOTE={'2':'A real integer between 1 and 10. Passes in every mode.','"2"':'Text, not a number. Lax mode converts it, because "2" clearly means 2. Strict mode refuses anything that isn\'t already an int.','"2.5"':'Even lax mode won\'t guess here: converting would lose the .5.','2.5':'A real number with a fractional part. Pydantic won\'t silently drop the .5.','-2':'The type is fine, the business rule gt=0 is not. Order 104303 dies here.','11':'Type fine, but le=10 says at most 10 per line.','true':'Surprise! In lax mode true counts as 1. Strict mode stops this. A good reason to think about strict for your own callers.','"two"':'Not a number in any mode.'};
+  var qv='"2"',md='lax',ex='no';
+  V.forEach(function(v){var b=el('button','',esc(v[1]));b.addEventListener('click',function(){qv=v[0];paintP()});b.dataset.v=v[0];$('#qv').appendChild(b)});
+  function paintP(){
+    $$('#qv button').forEach(function(b){b.classList.toggle('sel',b.dataset.v===qv)});
+    $$('[data-md]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.md===md)});
+    $$('[data-ex]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.ex===ex)});
+    var r=md==='lax'?LAX[qv]:(STRICT[qv]||[0,'int_type','Input should be a valid integer']);
+    var errs=[];if(!r[0])errs.push('{"type":"'+r[1]+'","loc":["body","quantity"],\n   "msg":"'+r[2]+'"}');
+    if(ex==='forbid')errs.push('{"type":"extra_forbidden","loc":["body","price"],\n   "msg":"Extra inputs are not permitted"}');
+    var sent='<span class="dim">→ {"sku":"CAP-RED","quantity":'+esc(qv)+(ex!=='no'?',"price":1':'')+'}</span>\n';
+    var out;
+    if(errs.length)out=sent+'<span class="s4">422 Unprocessable Content</span>\n{"detail":[\n  '+errs.join(',\n  ')+']}';
+    else out=sent+'<span class="s2">passes</span>  quantity = '+r[1]+(ex==='ignore'?'\n<span class="dim">price was dropped silently. Our CATALOG price is used.</span>':'');
+    $('#presp').innerHTML=out;
+    var n=NOTE[qv];if(md==='strict'&&!STRICT[qv])n='Strict mode: only a real integer is accepted. No conversion at all.';
+    if(ex==='forbid')n+=' And extra="forbid" rejects the unknown price field.'+(r[0]?'':' Both problems come back together, in one reply.');
+    $('#pfb').textContent=n;
+  }
+  $$('[data-md]').forEach(function(b){b.addEventListener('click',function(){md=b.dataset.md;paintP()})});
+  $$('[data-ex]').forEach(function(b){b.addEventListener('click',function(){ex=b.dataset.ex;paintP()})});
+  paintP();
+
+  /* Lab 3: waiting */
+  var wm='w1',MAX=11;
+  var REQ=[['Req A · slow',0,0.2,5,0.1],['Req B · slow',0.3,0.2,5,0.1],['Req C · quick',0.6,0.2,0,0]]; // name, arrive, work-before, wait, work-after
+  function sim(mode){
+    var res=[];
+    if(mode==='asgi'){REQ.forEach(function(r){var segs=[['w',r[1],r[2]]];if(r[3]){segs.push(['p',r[1]+r[2],r[3]]);segs.push(['w',r[1]+r[2]+r[3],r[4]])}res.push({n:r[0],segs:segs,done:r[1]+r[2]+r[3]+r[4]})});return res}
+    var workers=mode==='w1'?[0]:[0,0];
+    REQ.forEach(function(r){var wi=0;for(var i=1;i<workers.length;i++)if(workers[i]<workers[wi])wi=i;
+      var start=Math.max(r[1],workers[wi]),segs=[];if(start>r[1])segs.push(['qq',r[1],start-r[1]]);
+      var busy=r[2]+r[3]+r[4];segs.push(['w',start,busy]);workers[wi]=start+busy;res.push({n:r[0],segs:segs,done:start+busy})});
+    return res;
+  }
+  function paintW(run){
+    $$('[data-wm]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.wm===wm)});
+    var res=sim(wm),tl=$('#tl');tl.innerHTML='';
+    res.forEach(function(r){var lane=el('div','lane','<span class="nm">'+r.n+'</span><div class="track"></div>');
+      r.segs.forEach(function(s){var d=el('div','seg2 '+s[0]);d.style.left=(s[1]/MAX*100)+'%';d.dataset.w=(s[2]/MAX*100)+'%';
+        if(s[0]==='w'&&wm!=='asgi'&&r.n.indexOf('slow')>-1)d.textContent='busy, incl. 5 s waiting';
+        if(s[0]==='p')d.textContent='paused 5 s';if(s[0]==='qq'&&s[2]>1)d.textContent='queued';
+        $('.track',lane).appendChild(d)});tl.appendChild(lane)});
+    var ax=el('div','axis');for(var i=0;i<=MAX;i+=1)ax.appendChild(el('span','',i%2?'':i+'s'));tl.appendChild(ax);
+    var segs=$$('.seg2',tl);
+    function grow(){segs.forEach(function(d){d.style.width=d.dataset.w})}
+    if(run){requestAnimationFrame(function(){requestAnimationFrame(grow)})}else grow();
+    var waits=res.map(function(r,i){return (r.done-REQ[i][1]).toFixed(1)});
+    var s='Caller waits · A: '+waits[0]+' s · B: <b>'+waits[1]+' s</b> · C: <b>'+waits[2]+' s</b>';
+    if(wm==='w1')s+='<br>C needs only 0.2 s of work, but it waits behind A and B, who are just sitting and waiting for ShipFast. Same as our http.server test, where the quick request took 4.7 s.';
+    if(wm==='w2')s+='<br>Better for B. But now both workers are stuck waiting on ShipFast, so quick C still waits about 5 s. More workers only move the problem: enough slow requests and every worker is stuck.';
+    if(wm==='asgi')s=s.replace(/<b>/g,'<i>').replace(/<\/b>/g,'</i>')+'<br>A and B pause while ShipFast thinks. The same worker serves C in the meantime. One worker, and the quick request is quick again.';
+    $('#wstat').innerHTML=s;
+  }
+  $$('[data-wm]').forEach(function(b){b.addEventListener('click',function(){wm=b.dataset.wm;paintW(true)})});
+  $('#wrun').addEventListener('click',function(){$$('#tl .seg2').forEach(function(d){d.style.width=0});setTimeout(function(){paintW(true)},50)});
+  paintW(false);
+
+  /* fix the code */
+  var F=[
+    ['A missing order','@app.get("/v1/orders/{order_id}")\ndef get_order(order_id: int):\n    order = ORDERS.get(order_id)\n    if order is None:\n        return {"error": "Order not found"}\n    return order','GET /v1/orders/999 replies 200 OK with an error inside. Cartwave\'s code thinks it worked.','@app.get("/v1/orders/{order_id}")\ndef get_order(order_id: int):\n    order = ORDERS.get(order_id)\n    if order is None:\n        raise HTTPException(status_code=404, detail="Order not found")\n    return order','Raise, don\'t return. The status code must tell the truth.'],
+    ['The list that needs a filter','@app.get("/v1/orders")\ndef list_orders(status: str, limit: int = 20):\n    ...','GET /v1/orders (no filter) replies 422 "Field required" for status.','@app.get("/v1/orders")\ndef list_orders(status: str | None = None, limit: int = 20):\n    ...','No default value means required. Give optional filters a default of None.'],
+    ['The leaky response','@app.get("/v1/orders/{order_id}")\ndef get_order(order_id: int):\n    return get_or_404(order_id)','The reply includes fraud_score and internal_note. Partners can now see staff-only data.','@app.get("/v1/orders/{order_id}", response_model=OrderOut)\ndef get_order(order_id: int):\n    return get_or_404(order_id)','response_model filters what goes out. Only OrderOut\'s fields leave.'],
+    ['The handler that misses some errors','from fastapi import HTTPException\n\n@app.exception_handler(HTTPException)\ndef http_exception_handler(request: Request, exc: HTTPException):\n    ...','Our own 404s come out in our format. But GET /nope still replies {"detail":"Not Found"}.','from starlette.exceptions import HTTPException as StarletteHTTPException\n\n@app.exception_handler(StarletteHTTPException)\ndef http_exception_handler(request: Request, exc: StarletteHTTPException):\n    ...','Routing\'s 404 and 405 are Starlette\'s HTTPException, the parent class. Handle the parent and you catch both.'],
+    ['Create that says "OK"','@app.post("/v1/orders", response_model=OrderOut)\ndef create_order(order: OrderCreate):\n    ...','A new order is created, but the reply is 200 OK.','@app.post("/v1/orders", response_model=OrderOut, status_code=201)\ndef create_order(order: OrderCreate):\n    ...','Creating something new is 201 Created.']
+  ];
+  var fx=$('#fixes');
+  F.forEach(function(f,i){var d=el('div','fixc');
+    d.innerHTML='<h4>'+(i+1)+'. '+f[0]+'</h4><pre>'+esc(f[1])+'</pre><div class="sym"><b>Symptom:</b> '+esc(f[2])+'</div><button class="btn ghost">Reveal the fix</button><div class="ans"><div class="codeblock"><pre>'+esc(f[3])+'</pre><button class="copy">Copy</button></div><p class="small">'+esc(f[4])+'</p></div>';
+    $('.btn',d).addEventListener('click',function(){var a=$('.ans',d);a.classList.toggle('show');this.textContent=a.classList.contains('show')?'Hide the fix':'Reveal the fix'});
+    fx.appendChild(d);bindCopy(d)});
+
+  /* quiz */
+  var Q=[
+    ['Who listens on port 8000 when you run <code>fastapi dev main.py</code>?',['FastAPI itself','uvicorn, the server program','Our create_order() function'],1,'uvicorn listens and speaks HTTP. FastAPI and our functions are the application it calls through ASGI.'],
+    ['A caller sends <code>"quantity": "3"</code> to a model with <code>quantity: int</code>, default settings. What happens?',['422, because "3" is text','It passes as 3','It passes as "3", still text'],1,'Lax mode is the default. Sensible text like "3" is converted to 3.'],
+    ['Cartwave adds a new field <code>loyalty_points</code> to every order without telling us. Our model has default settings. What happens?',['Every Cartwave order gets 422','The field is ignored, and orders go through','FastAPI crashes with 500'],1,'Extra fields are ignored by default. That\'s why the default is safe for partners.'],
+    ['Our function returns a dict that is missing <code>created_at</code>, which <code>OrderOut</code> requires. What does the caller get?',['200 without created_at','422, because the data is invalid','500, because the server broke its own promise'],2,'response_model also checks our output. Missing data in our own reply is our bug, so it\'s a 5xx.'],
+    ['Why is <code>ORDERS = {}</code> not good enough for the Mega Sale?',['Python dicts are too slow','Restarts wipe it, and each worker has its own separate copy','FastAPI can\'t return dicts'],1,'Memory is not storage. Class 5 moves orders into PostgreSQL.'],
+    ['<code>PUT /v1/orders/104223</code> on an app that has no PUT for that path. What comes back by default?',['404 Not Found','422 Unprocessable Content','405 Method Not Allowed'],2,'The path exists, but not with this method. Routing (Starlette) answers 405 before any of our code runs.']
+  ];
+  var got={},qz=$('#quiz');
+  Q.forEach(function(q,qi){choice(qz,(qi+1)+'. '+q[0],q[1],q[2],'<b>Correct.</b> '+q[3],null,function(ok){got[qi]=ok;var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length})});
+
+  /* reflection */
+  var K='fde-m3-c2-postread-refl',ta=$('#refl');
+  try{ta.value=localStorage.getItem(K)||''}catch(e){}
+  var t;ta.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){try{localStorage.setItem(K,ta.value);$('#saved').textContent='Saved in this browser'}catch(e){$('#saved').textContent='Couldn\'t save here. Copy your answer somewhere safe.'}},400)});
+})();
+</script>
+</body>
+</html>

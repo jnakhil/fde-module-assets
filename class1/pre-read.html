@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 1 Pre-Read: Before the Click</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: the browser's Network tab. Paper-white panels, ink text, teal "request" accents, amber highlights. */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f8; --card:#ffffff; --ink:#0f2530; --muted:#55707c; --line:#d6e1e6;
+  --teal:#0f7f99; --teal-soft:#e2f2f6; --amber:#b86e00; --amber-soft:#fff1d6;
+  --pink:#e0336f; --pink-soft:#fde7ef; --ok:#1d7f4e; --ok-soft:#e1f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#eef3f6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(15,37,48,.06),0 4px 14px rgba(15,37,48,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:112px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body)}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,246,248,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{padding-top:9px;padding-bottom:9px}
+.pct{font-size:13px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.progress>div{height:100%;width:0;background:var(--teal);transition:width .35s ease}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+nav a:hover{color:var(--teal);border-color:var(--teal)}
+nav a.done{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:34px;align-items:center;padding:46px 0 22px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:600}
+.hero h1{font-size:clamp(34px,5.6vw,52px);font-weight:700;letter-spacing:-.02em;margin:10px 0 12px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.lead{font-size:18px;color:var(--muted);margin:0 0 16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:4px 12px;font-size:13.5px;font-weight:500}
+.browser{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.browser .chrome{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#e9eff2;border-bottom:1px solid var(--line)}
+.browser .chrome i{width:10px;height:10px;border-radius:50%;background:#c9d5db}
+.browser .url{flex:1;margin-left:8px;background:#fff;border-radius:99px;padding:2px 12px;font:12.5px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.browser .page{padding:18px}
+.prod{display:flex;gap:14px;align-items:center}
+.shoe{width:76px;height:58px;border-radius:10px;background:var(--teal-soft);display:grid;place-items:center}
+.prod b{font-family:var(--display);font-size:18px;display:block}
+.buy{margin-top:14px;width:100%;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;padding:11px;min-height:44px}
+.buy:hover{background:#1d3a47}
+.wire{margin-top:12px;font:12.5px/1.7 var(--mono);color:var(--muted);min-height:66px}
+.wire .out{color:var(--teal)} .wire .in{color:var(--ok)} .wire .q{color:var(--pink);font-family:var(--body);font-weight:600;font-size:14px}
+
+/* sections */
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:22px 0;box-shadow:var(--shadow)}
+section.card h2{font-size:clamp(23px,3.4vw,28px);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.num{color:var(--teal);font-family:var(--mono);font-size:.7em;vertical-align:.2em;margin-right:8px}
+h3{font-size:18.5px;margin:24px 0 6px}
+.intro{color:var(--muted);margin:4px 0 14px}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout.ok{background:var(--ok-soft);border-color:var(--ok)}
+.callout b.t{display:block;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>*{min-width:0}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfe}
+.box h4{margin:0 0 4px;font-family:var(--display);font-size:16px}
+.do li::marker{content:"✓  ";color:var(--ok)}
+.dont li::marker{content:"–  ";color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--teal-soft);color:var(--ink);font-weight:600}
+.tablewrap{overflow-x:auto}
+.done-row{display:flex;justify-content:flex-end;margin-top:18px}
+.mark{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:7px 16px;font-weight:600;font-size:14px;min-height:40px}
+.mark:hover{border-color:var(--ok);color:var(--ok)}
+.mark.on{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* code */
+.codeblock{position:relative;margin:12px 0}
+.codeblock .label{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.codeblock pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.copy{position:absolute;top:28px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.codeblock.nolabel .copy{top:8px}
+.copy:hover{color:var(--teal);border-color:var(--teal)}
+
+/* flow */
+.flow{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;gap:10px;align-items:center;margin:16px 0}
+.flow .col{display:grid;gap:8px}
+.flow .chip{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfdfe;font-size:14px}
+.flow .chip b{display:block;font-family:var(--display);font-size:15px}
+.flow .core{background:var(--ink);color:#fff;border-radius:14px;padding:18px 14px;text-align:center}
+.flow .core b{font-family:var(--display);font-size:18px;display:block}
+.flow .core span{font-size:13px;color:#a8c6d1}
+.flow .arr{color:var(--teal);font-size:22px}
+.flow .head{font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+
+/* who asks */
+.scen{display:grid;gap:10px;margin:12px 0}
+.sc{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sc p{margin:0 0 8px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font-size:14px;min-height:36px}
+.opt:hover{border-color:var(--teal)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.fb{font-size:14px;margin-top:8px;color:var(--muted);min-height:0}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* json explorer */
+.jx{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin:12px 0}
+.jx>*{min-width:0}
+.json{background:var(--term);color:var(--term-ink);border-radius:12px;padding:14px 16px;font:14px/1.75 var(--mono);overflow-x:auto;white-space:pre}
+.json .k{color:#8fd3e6;cursor:pointer;border-radius:4px;padding:0 2px}
+.json .k:hover,.json .k.on{background:#1d4a5a;color:#fff}
+.json .s{color:#ffc978} .json .n{color:#ff9ab8} .json .b{color:#b4e39a} .json .z{color:#9fb3bb}
+.explain{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfe}
+.explain .tt{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--teal)}
+.explain h4{font-family:var(--display);font-size:18px;margin:4px 0}
+.ask{display:grid;gap:10px;margin-top:12px}
+.ask label{font-size:15px}
+.ask .row{display:flex;gap:8px;margin-top:4px}
+.ask input{flex:1;min-width:0;font:15px var(--mono);padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.ask button,.btn{border:0;background:var(--ink);color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+
+/* tabs */
+.tablist{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
+.tablist button{font-size:14.5px;font-weight:600;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);min-height:38px}
+.tablist button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+kbd{font:600 12.5px var(--mono);background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+
+/* devtools mock */
+.dt{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0;font-size:13.5px}
+.dt .bar{display:flex;gap:2px;background:#eef3f6;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
+.dt .bar span{padding:7px 10px;color:var(--muted);white-space:nowrap}
+.dt .bar span.act{color:var(--ink);border-bottom:2px solid var(--teal);font-weight:600}
+.dt .grid{display:grid;grid-template-columns:1.1fr 1.3fr}
+.dt .list{border-right:1px solid var(--line)}
+.dt .lh,.dt .lr{display:grid;grid-template-columns:1.6fr .6fr .7fr;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.dt .lh{color:var(--muted);font-weight:600;background:#f7fafb}
+.dt .lr{font-family:var(--mono);font-size:12.5px;background:var(--teal-soft)}
+.dt .det{padding:0}
+.dt .det .bar{background:#f7fafb}
+.dt .rows{padding:10px 12px;font:12.5px/1.8 var(--mono)}
+.dt .rows b{color:var(--muted);font-weight:600}
+.hot{cursor:pointer;border-radius:5px;outline:2px dashed transparent;outline-offset:1px;transition:outline-color .2s,background .2s}
+.hot:hover{outline-color:var(--amber)}
+.hot.on{outline-color:var(--amber);background:var(--amber-soft)!important}
+.dt-explain{border:1px solid var(--amber);background:var(--amber-soft);border-radius:10px;padding:10px 14px;font-size:15px;min-height:48px}
+
+/* checklist */
+.check{list-style:none;padding-left:0}
+.check li{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--ok);flex:none}
+
+/* terminal */
+.term{background:var(--term);color:var(--term-ink);border-radius:12px;overflow:hidden;margin:14px 0}
+.term .tbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#14303b;font:12px var(--mono);color:#9fb9c3}
+.term .tbar button{background:transparent;border:1px solid #2c5260;color:#9fb9c3;border-radius:6px;padding:2px 8px;font-size:12px}
+.term .out{height:300px;overflow:auto;padding:12px 14px;font:13.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.term .out .pr{color:#7fd6a5} .term .out .er{color:#ff9a9a} .term .out .hd{color:#8fd3e6} .term .out .st{color:#ffc978;font-weight:600} .term .out .dim{color:#7f9aa4}
+.term form{display:flex;gap:8px;align-items:center;border-top:1px solid #23434f;padding:8px 12px}
+.term form span{color:#7fd6a5;font:13.5px var(--mono)}
+.term input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:13.5px var(--mono);outline:none}
+.term .hint{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.term .hint button{background:#14303b;border:1px solid #2c5260;color:#cfe6ee;border-radius:6px;padding:3px 8px;font:12px var(--mono)}
+
+/* flip cards */
+.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.flip{perspective:900px;height:150px;border:0;background:none;padding:0;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.flip .f{background:var(--card);display:flex;flex-direction:column;justify-content:space-between}
+.flip .f b{font-family:var(--display);font-size:20px}
+.flip .f span{font-size:12.5px;color:var(--muted)}
+.flip .bk{background:var(--ink);color:#e5f1f5;transform:rotateY(180deg);font-size:14px;line-height:1.45;overflow:auto}
+
+/* quiz */
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q .opts{flex-direction:column;align-items:stretch}
+.q .opt{border-radius:10px;text-align:left}
+.score{font-family:var(--mono);font-size:14px;color:var(--muted)}
+
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 60px}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:30px}
+  .two,.jx,.dt .grid{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .flow .arr{transform:rotate(90deg);justify-self:center}
+  .flips{grid-template-columns:1fr 1fr}
+  section.card{padding:20px 18px}
+  .dt .list{border-right:0;border-bottom:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <p class="pct"><span id="pctText">0 of 7 sections marked done</span><span class="mono">Class 1 · Pre-read</span></p>
+    <div class="progress"><div id="bar"></div></div>
+    <nav id="nav">
+      <a href="#s1">1 Welcome</a><a href="#s2">2 Ask &amp; answer</a><a href="#s3">3 JSON</a><a href="#s4">4 DevTools</a><a href="#s5">5 curl</a><a href="#s6">6 Postman</a><a href="#s7">7 Words &amp; check</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="kicker">FDE Module 3 · Pre-read for Class 1</div>
+    <h1>Before the <em>click</em></h1>
+    <p class="lead">Get three small tools ready, and learn a few simple words for what happens when you click a button on a website.</p>
+    <div class="pills"><span class="pill">About a 20-minute read</span><span class="pill">No backend experience needed</span><span class="pill">3 tools to set up</span><span class="pill">Interactive practice inside</span></div>
+  </div>
+  <div class="browser" aria-label="A small pretend shop page">
+    <div class="chrome"><i></i><i></i><i></i><div class="url">meridian-retail.example/cart</div></div>
+    <div class="page">
+      <div class="prod">
+        <div class="shoe" aria-hidden="true"><svg width="48" height="30" viewBox="0 0 48 30"><path d="M3 22 Q3 10 12 9 L20 14 Q30 18 40 18 Q46 19 45 25 L3 25 Z" fill="#0f7f99"/><path d="M3 25 H45" stroke="#0f2530" stroke-width="3"/></svg></div>
+        <div><b>White sneakers</b><span class="muted small">Size 8 · ₹4,999</span></div>
+      </div>
+      <button class="buy" id="buy">Place order</button>
+      <div class="wire" id="wire" aria-live="polite"><span class="muted">Tap the button. Watch what leaves your browser.</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section class="card" id="s1" data-sec="1">
+  <h2><span class="num">01</span>Welcome</h2>
+  <p>In Module 3 you work as a Forward Deployed Engineer (FDE) for <b>Meridian Retail</b>, a company that sells clothes online. Their orders run through a system that was built years ago, and something about it isn't going well. You'll meet their team, and hear their side of the story, in Class 1.</p>
+  <p>Class 1 starts with the basics underneath everything: what really happens when someone clicks a button on a website. This page gets you ready. It doesn't teach the class. It gets your tools working and gives you a few words to hold on to.</p>
+  <div class="two">
+    <div class="box"><h4>You will</h4><ul class="do">
+      <li>Learn two simple words: client and server</li>
+      <li>Read a small piece of JSON</li>
+      <li>Open your browser's hidden Network tab</li>
+      <li>Send one request from the terminal with <code>curl</code></li>
+      <li>Install Postman and send the same request there</li>
+    </ul></div>
+    <div class="box"><h4>You do not need to</h4><ul class="dont">
+      <li>Know any backend or web development</li>
+      <li>Understand every line you see</li>
+      <li>Memorise anything</li>
+      <li>Write any code</li>
+    </ul></div>
+  </div>
+  <div class="callout tip"><b class="t">How to use this page</b>Go in order and try the interactive boxes. Press <b>Mark as done</b> at the end of each section. If a setup step doesn't work within 10 minutes, skip it and tell your instructor at the start of class. That's completely fine.</div>
+  <div class="done-row"><button class="mark" data-done="1">Mark as done</button></div>
+</section>
+
+<!-- 3 -->
+<section class="card" id="s2" data-sec="2">
+  <h2><span class="num">02</span>The web is someone asking and someone answering</h2>
+  <p class="intro">Two words you'll hear in every class from now on. No tech needed to get them.</p>
+  <p>Think about phoning a shoe shop: "Do you have these in size 8?" <b>You ask.</b> The shopkeeper checks the shelf and <b>answers</b>: "Yes, one pair left."</p>
+  <p>Apps and websites work the same way. When you open a shopping app, it sends a question over the internet to a computer that belongs to the shop. On that computer, a program is waiting for questions. It looks up the answer and sends it back. All of this happens in under a second.</p>
+  <div class="two">
+    <div class="box"><h4>Client = the one that asks</h4><p>Like you on the phone. Usually your browser or an app.</p><p class="small muted">The question it sends is called a <b>request</b>.</p></div>
+    <div class="box"><h4>Server = the one that answers</h4><p>Like the shopkeeper. A program on a computer somewhere, waiting for requests.</p><p class="small muted">The answer it sends back is called a <b>response</b>.</p></div>
+  </div>
+  <div class="callout tip"><b class="t">A server is not a special machine</b>"Server" sounds big, but it's just a program whose job is to answer. It usually runs on a computer in a data centre, but it could run on your own laptop too. You'll run one yourself in Class 2.</div>
+  <h3>Try it: who is asking?</h3>
+  <p class="muted small">For each situation, pick the client: the one that starts the conversation.</p>
+  <div class="scen" id="scen"></div>
+  <div class="callout tip"><b class="t">Notice the last one</b>A client isn't always a person with a browser. Programs ask other programs all the time. The same program can be a server in one conversation and a client in the next.</div>
+  <div class="done-row"><button class="mark" data-done="2">Mark as done</button></div>
+</section>
+
+<!-- 4 -->
+<section class="card" id="s3" data-sec="3">
+  <h2><span class="num">03</span>Read JSON like a pro</h2>
+  <p class="intro">Most servers answer in JSON. You'll read it in every class, so let's get comfortable now.</p>
+  <p><b>JSON</b> (JavaScript Object Notation) is plain text that both people and programs can read. It's built from <b>keys</b> and <b>values</b>, like a form: the key is the label, the value is what's filled in.</p>
+  <div class="jx">
+    <div class="json" id="json" aria-label="A sample order in JSON"></div>
+    <div class="explain" id="jexp" aria-live="polite">
+      <div class="tt">Click any blue key</div>
+      <h4>Explore the order</h4>
+      <p>This is how a server might describe one Meridian order. Click a key on the left to see what kind of value it holds.</p>
+    </div>
+  </div>
+  <table>
+    <tr><th>Shape</th><th>Looks like</th><th>Means</th></tr>
+    <tr><td>Text (string)</td><td><code>"paid"</code></td><td>Always inside double quotes</td></tr>
+    <tr><td>Number</td><td><code>4999</code></td><td>No quotes</td></tr>
+    <tr><td>True / false</td><td><code>true</code></td><td>Yes or no. No quotes</td></tr>
+    <tr><td>Nothing</td><td><code>null</code></td><td>"No value yet"</td></tr>
+    <tr><td>Object</td><td><code>{ "key": value }</code></td><td>A group of key–value pairs, in curly braces</td></tr>
+    <tr><td>List (array)</td><td><code>[ ..., ... ]</code></td><td>Several values in order, in square brackets</td></tr>
+  </table>
+  <h3>Your turn</h3>
+  <div class="ask" id="jask"></div>
+  <div class="done-row"><button class="mark" data-done="3">Mark as done</button></div>
+</section>
+
+<!-- 5 -->
+<section class="card" id="s4" data-sec="4">
+  <h2><span class="num">04</span>Your browser's hidden window: DevTools</h2>
+  <p class="intro">Setup 1 of 3. Every browser can show you each request it sends. We open this live in Class 1.</p>
+  <p>We'll use <b>Google Chrome</b>. Edge works the same way. If you don't have Chrome, install it from <a href="https://www.google.com/chrome/" target="_blank" rel="noopener">google.com/chrome</a>.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows / Linux</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>Open a <b>new tab</b> in Chrome.</li>
+        <li>Press <kbd>F12</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>. A panel opens. Click the <b>Network</b> tab at the top of it.</li>
+        <li>Now type this in the address bar of the same tab and press Enter: <code>https://api.github.com/users/octocat</code></li>
+      </ol>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>Open a <b>new tab</b> in Chrome.</li>
+        <li>Press <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>I</kbd>. A panel opens. Click the <b>Network</b> tab at the top of it.</li>
+        <li>Now type this in the address bar of the same tab and press Enter: <code>https://api.github.com/users/octocat</code></li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout tip"><b class="t">Why this address?</b>It's GitHub's public API. It sends back plain data about a sample user called <code>octocat</code>, with no login. Open DevTools <i>before</i> you load the page, or the request won't be recorded. If that happens, just reload.</div>
+  <h3>What you should see</h3>
+  <p class="muted small">Click the highlighted parts of this picture to learn what each one is. Then find the same parts in your own Chrome.</p>
+  <div class="dt" aria-label="A drawing of Chrome's Network tab">
+    <div class="bar"><span>Elements</span><span>Console</span><span>Sources</span><span class="act hot" data-dt="net">Network</span><span>Application</span></div>
+    <div class="grid">
+      <div class="list">
+        <div class="lh"><span>Name</span><span>Status</span><span>Type</span></div>
+        <div class="lr"><span class="hot" data-dt="name">octocat</span><span class="hot" data-dt="status">200</span><span class="hot" data-dt="type">document</span></div>
+      </div>
+      <div class="det">
+        <div class="bar"><span class="act hot" data-dt="headers">Headers</span><span>Preview</span><span class="hot" data-dt="response">Response</span><span>Timing</span></div>
+        <div class="rows">
+          <div><b>Request URL:</b> https://api.github.com/users/octocat</div>
+          <div class="hot" data-dt="method"><b>Request Method:</b> GET</div>
+          <div><b>Status Code:</b> 200 OK</div>
+          <div class="hot" data-dt="ctype"><b>content-type:</b> application/json; charset=utf-8</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dt-explain" id="dtx" aria-live="polite">Click a highlighted part above.</div>
+  <h3>Check it worked</h3>
+  <ul class="check">
+    <li><input type="checkbox" id="c51"><label for="c51">I can see one row called <code>octocat</code> in the Network tab</label></li>
+    <li><input type="checkbox" id="c52"><label for="c52">Its status is <code>200</code></label></li>
+    <li><input type="checkbox" id="c53"><label for="c53">I clicked the row and found the <b>Response</b> tab with JSON in it</label></li>
+  </ul>
+  <div class="callout warn"><b class="t">If you see 403 or 429 instead of 200</b>GitHub allows 60 requests an hour from one internet address without login. On a shared office or college network, others may have used them up. Try again on your phone's hotspot, or wait an hour.</div>
+  <div class="done-row"><button class="mark" data-done="4">Mark as done</button></div>
+</section>
+
+<!-- 6 -->
+<section class="card" id="s5" data-sec="5">
+  <h2><span class="num">05</span>Send a request from the terminal: curl</h2>
+  <p class="intro">Setup 2 of 3. <code>curl</code> sends a request with no browser at all. It's already on most computers.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac</button>
+      <button role="tab" aria-selected="false" data-tab="l">Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>Press the Windows key, type <b>cmd</b>, open <b>Command Prompt</b>.</li>
+        <li>Check curl is there:
+          <div class="codeblock nolabel"><pre>curl --version</pre><button class="copy">Copy</button></div></li>
+      </ol>
+      <div class="callout warn"><b class="t">Using PowerShell instead?</b>In Windows PowerShell, <code>curl</code> runs a different command with different output. Type <code>curl.exe</code> instead of <code>curl</code> everywhere, or just use Command Prompt.</div>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>Press <kbd>Cmd</kbd>+<kbd>Space</kbd>, type <b>Terminal</b>, press Enter.</li>
+        <li>Check curl is there:
+          <div class="codeblock nolabel"><pre>curl --version</pre><button class="copy">Copy</button></div></li>
+      </ol>
+    </div>
+    <div class="tabpanel" data-panel="l">
+      <ol class="steps">
+        <li>Open your terminal (often <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>).</li>
+        <li>Check curl is there:
+          <div class="codeblock nolabel"><pre>curl --version</pre><button class="copy">Copy</button></div></li>
+        <li>No curl? On Ubuntu or Debian, run <code>sudo apt install curl</code>.</li>
+      </ol>
+    </div>
+  </div>
+  <p>You should see a line starting with <code>curl 7</code> or <code>curl 8</code>. Now send the same request you saw in DevTools:</p>
+  <div class="codeblock"><div class="label">Run this</div><pre>curl -i https://api.github.com/users/octocat</pre><button class="copy">Copy</button></div>
+  <p>The <code>-i</code> means "also show me the information that comes before the data". The first line should say <code>HTTP/2 200</code> (some computers show <code>HTTP/1.1 200 OK</code>; both mean it worked). Try it in the practice terminal below first if you like. It shows what your real terminal will print.</p>
+  <div class="term" aria-label="Practice terminal">
+    <div class="tbar"><span>practice terminal · type a command, or tap a suggestion</span><button id="tclear">Clear</button></div>
+    <div class="out" id="tout"></div>
+    <div class="hint"><button data-cmd="curl --version">curl --version</button><button data-cmd="curl https://api.github.com/users/octocat">curl (no -i)</button><button data-cmd="curl -i https://api.github.com/users/octocat">curl -i</button><button data-cmd="help">help</button></div>
+    <form id="tform"><span>$</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="Type a command"></form>
+  </div>
+  <div class="callout tip"><b class="t">Spot the difference</b>Run the command with and without <code>-i</code>. With <code>-i</code> you get extra lines on top before the JSON starts. In Class 1 we'll name every one of those parts. For now, just notice that they're there.</div>
+  <table>
+    <tr><th>If you see</th><th>Try this</th></tr>
+    <tr><td><code>'curl' is not recognized</code> (Windows)</td><td>You may be on an old Windows. Use the DevTools steps only, and tell your instructor.</td></tr>
+    <tr><td>A wall of red text in PowerShell</td><td>Use <code>curl.exe</code>, or switch to Command Prompt.</td></tr>
+    <tr><td><code>Could not resolve host</code></td><td>Check your internet connection, and check the address for typos.</td></tr>
+    <tr><td><code>403</code> or <code>429</code> and "API rate limit exceeded"</td><td>The 60-an-hour limit from Section 4. Use a hotspot or wait an hour.</td></tr>
+  </table>
+  <div class="done-row"><button class="mark" data-done="5">Mark as done</button></div>
+</section>
+
+<!-- 7 -->
+<section class="card" id="s6" data-sec="6">
+  <h2><span class="num">06</span>Install Postman</h2>
+  <p class="intro">Setup 3 of 3. Postman sends the same requests as curl, but shows the answer in neat panels.</p>
+  <ol class="steps">
+    <li>Go to <a href="https://www.postman.com/downloads/" target="_blank" rel="noopener">postman.com/downloads</a> and download the desktop app for your computer. Install it like any other app.</li>
+    <li>Open it. Sign up for a free account, or look for the option to continue without an account (Postman calls it the lightweight API client). Either works for this course.</li>
+    <li>Click <b>New</b> (or the <b>+</b> tab) and choose <b>HTTP</b>.</li>
+    <li>Leave the dropdown on <b>GET</b>. Paste <code>https://api.github.com/users/octocat</code> in the address box and click <b>Send</b>.</li>
+    <li>Look at the bottom half: the status (<code>200 OK</code>), the <b>Body</b> tab with JSON, and the <b>Headers</b> tab.</li>
+  </ol>
+  <ul class="check">
+    <li><input type="checkbox" id="c71"><label for="c71">Postman is installed and opens</label></li>
+    <li><input type="checkbox" id="c72"><label for="c72">I sent the GitHub request and got <code>200 OK</code></label></li>
+    <li><input type="checkbox" id="c73"><label for="c73">I found the same <code>"login": "octocat"</code> I saw in curl</label></li>
+  </ul>
+  <div class="callout ok"><b class="t">Three tools, one request</b>DevTools, curl and Postman all just sent the same request to the same server. Different windows onto one conversation. In class, use whichever you like.</div>
+  <div class="done-row"><button class="mark" data-done="6">Mark as done</button></div>
+</section>
+
+<!-- 8 -->
+<section class="card" id="s7" data-sec="7">
+  <h2><span class="num">07</span>Words to know, and a quick check</h2>
+  <p class="intro">Eight words you'll hear in class. Click a card to flip it. No need to memorise them.</p>
+  <div class="flips" id="flips"></div>
+  <h3>Quick check</h3>
+  <p class="score" id="score">Score: 0 of 4</p>
+  <div id="quiz"></div>
+  <h3>Before class, if you can</h3>
+  <p class="muted small">Nothing here is a test. These just save time in class.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c81"><label for="c81">I opened DevTools once and saw the Network tab</label></li>
+    <li><input type="checkbox" id="c82"><label for="c82">I ran the <code>curl</code> command once, or tried it in the practice terminal</label></li>
+    <li><input type="checkbox" id="c83"><label for="c83">Postman is installed</label></li>
+  </ul>
+  <div class="callout ok"><b class="t">Something didn't work? That's okay</b>Note what you saw and tell your instructor at the start of class. Everything on this page is explained again in class, slowly.</div>
+  <div class="callout tip"><b class="t">What happens in Class 1</b>We start with a small puzzle, meet the client, and then follow one click on a website all the way through and back. Keep Chrome, a terminal and Postman open if you have them.</div>
+  <div class="done-row"><button class="mark" data-done="7">Mark as done</button></div>
+</section>
+
+<footer>FDE Module 3 · Class 1 pre-read · Behind Every Click</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var KEY='fde-m3-c1-preread';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  var state=load(); state.done=state.done||{}; state.checks=state.checks||{};
+
+  /* progress */
+  function paint(){
+    var n=0;
+    $$('[data-done]').forEach(function(b){var k=b.dataset.done,on=!!state.done[k];b.classList.toggle('on',on);b.textContent=on?'Done ✓':'Mark as done';if(on)n++;
+      var a=$('nav a[href="#s'+k+'"]');if(a)a.classList.toggle('done',on)});
+    $('#pctText').textContent=n+' of 7 sections marked done';
+    $('#bar').style.width=(n/7*100)+'%';
+  }
+  $$('[data-done]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.done;state.done[k]=!state.done[k];save(state);paint()})});
+  $$('.check input').forEach(function(c){c.checked=!!state.checks[c.id];c.addEventListener('change',function(){state.checks[c.id]=c.checked;save(state)})});
+  paint();
+
+  /* hero wire */
+  var busy=false;
+  $('#buy').addEventListener('click',function(){
+    if(busy)return;busy=true;var w=$('#wire');w.innerHTML='';
+    var lines=[['out','→ request leaves your browser…',300],['out','→ travelling to a computer somewhere…',1100],['in','← response: "Order placed!"',2100],['q','Where did it go? What decided it? Class 1 answers this.',2900]];
+    lines.forEach(function(l){setTimeout(function(){var d=document.createElement('div');d.className=l[0];d.textContent=l[1];w.appendChild(d)},l[2])});
+    setTimeout(function(){busy=false},3000);
+  });
+
+  /* tabs */
+  $$('[data-tabs]').forEach(function(t){
+    var btns=$$('[role=tab]',t);
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-selected',x===b)});
+      $$('.tabpanel',t).forEach(function(p){p.classList.toggle('active',p.dataset.panel===b.dataset.tab)});
+    })});
+  });
+  if(/Mac/.test(navigator.platform||'')){$$('[data-tabs]').forEach(function(t){var m=$('[data-tab=m]',t);if(m)m.click()})}
+
+  /* copy */
+  $$('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)}
+    try{navigator.clipboard.writeText(t).then(ok,function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })});
+
+  /* who asks */
+  var scen=[
+    ['You open a weather app and it shows today\'s forecast.',['The weather app','The weather company\'s computer'],0,'The app asks. The weather company\'s server answers with the forecast.'],
+    ['You search for "white sneakers" on a shopping site.',['The shop\'s computer','Your browser'],1,'Your browser sends the search as a request. The shop\'s server answers with results.'],
+    ['A food delivery company\'s system asks a payment company to charge your card.',['The payment company','The food delivery company\'s system'],1,'The delivery company\'s system is asking, so here it is the client. The payment company answers, so it is the server.']
+  ];
+  var sc=$('#scen');
+  scen.forEach(function(s){
+    var d=document.createElement('div');d.className='sc';
+    d.innerHTML='<p>'+s[0]+'</p><div class="opts"></div><div class="fb"></div>';
+    s[1].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;b.addEventListener('click',function(){
+      $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+      var fb=$('.fb',d);
+      if(i===s[2]){b.classList.add('right');fb.className='fb good';fb.textContent='Yes. '+s[3]}
+      else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not quite. Who starts the conversation? Try the other one.'}
+    });$('.opts',d).appendChild(b)});
+    sc.appendChild(d);
+  });
+
+  /* json explorer */
+  var J=[
+    ['{',0],
+    ['"order_no": ',1,'order_no','n','104223','Number','The order\'s unique number. No quotes, so it\'s a number.'],
+    ['"status": ',1,'status','s','"paid"','Text (string)','Where the order is right now. Text always sits inside double quotes.'],
+    ['"channel": ',1,'channel','s','"website"','Text (string)','Which channel the order came from.'],
+    ['"total": ',1,'total','n','4999','Number','The amount in rupees. A number, so a program can add it up.'],
+    ['"gift_wrap": ',1,'gift_wrap','b','false','True / false','A yes-or-no value. Written without quotes: true or false.'],
+    ['"tracking_no": ',1,'tracking_no','z','null','Nothing (null)','No value yet. The parcel hasn\'t shipped, so there\'s no tracking number.'],
+    ['"customer": {',1,'customer','o','','Object','A group of key–value pairs inside curly braces. Here, everything about the customer sits together.'],
+    ['"name": ',2,'name','s','"Asha Rao"','Text (string)','A key inside the customer object. To reach it you go: customer → name.'],
+    ['"city": ',2,'city','s','"Pune"','Text (string)','Another key inside customer.'],
+    ['},',1],
+    ['"items": [',1,'items','a','','List (array)','Several values in order, inside square brackets. This order has one item, but there could be many.'],
+    ['{ "sku": ',2,'sku','s','"SNK-WHT-08"','Text (string)','A product code. Each item in the list is its own small object.'],
+    ['  "qty": ',2,'qty','n','1','Number','How many of this item.'],
+    ['}',2],
+    [']',1],
+    ['}',0]
+  ];
+  var jsonEl=$('#json'),html='';
+  J.forEach(function(r,i){
+    var pad=new Array(r[1]+1).join('  ');
+    if(r.length<3){html+=pad+'<span class="z">'+r[0]+'</span>\n';return}
+    var keyTxt=r[0].replace(/:.*$/,'');var rest=r[0].slice(keyTxt.length);
+    var pre='';if(keyTxt.indexOf('{ ')===0){pre='{ ';keyTxt=keyTxt.slice(2)} if(keyTxt.indexOf('  ')===0){pre='  ';keyTxt=keyTxt.slice(2)}
+    var val=r[4]?'<span class="'+r[3]+'">'+r[4]+'</span>':'';
+    var comma=(J[i+1]&&J[i+1].length>=3&&J[i+1][1]===r[1]&&r[4])?',':'';
+    if(r[2]==='sku')comma=',';
+    html+=pad+pre+'<span class="k" tabindex="0" data-i="'+i+'">'+keyTxt+'</span>'+rest+val+comma+'\n';
+  });
+  jsonEl.innerHTML=html;
+  function showKey(el){
+    $$('.k',jsonEl).forEach(function(k){k.classList.remove('on')});el.classList.add('on');
+    var r=J[+el.dataset.i];
+    $('#jexp').innerHTML='<div class="tt">'+r[5]+'</div><h4>'+r[2]+'</h4><p>'+r[6]+'</p>'+(r[4]?'<p class="small muted">Value: <code>'+r[4].replace(/</g,'&lt;')+'</code></p>':'');
+  }
+  $$('.k',jsonEl).forEach(function(k){k.addEventListener('click',function(){showKey(k)});k.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showKey(k)}})});
+
+  var asks=[
+    ['What is the order\'s status?',['paid','"paid"'],'Yes: <code>"paid"</code>. It\'s text, so it has quotes.'],
+    ['Which city is the customer in?',['pune','"pune"'],'Right. You went customer → city.'],
+    ['How many items are in the items list?',['1','one'],'One. The square brackets hold a single object.'],
+    ['Why is tracking_no null?',['*'],'Good thinking. It\'s null because the order hasn\'t shipped yet, so there\'s nothing to fill in.']
+  ];
+  var ja=$('#jask');
+  asks.forEach(function(a,i){
+    var d=document.createElement('div');
+    d.innerHTML='<label for="ja'+i+'">'+(i+1)+'. '+a[0]+'</label><div class="row"><input id="ja'+i+'"><button>Check</button></div><div class="fb"></div>';
+    $('button',d).addEventListener('click',function(){
+      var v=$('input',d).value.trim().toLowerCase(),fb=$('.fb',d);
+      if(!v){fb.className='fb bad';fb.textContent='Type an answer first.';return}
+      if(a[1][0]==='*'||a[1].indexOf(v)>-1){fb.className='fb good';fb.innerHTML=a[2]}
+      else{fb.className='fb bad';fb.textContent='Not quite. Click the matching key in the JSON and look again.'}
+    });
+    $('input',d).addEventListener('keydown',function(e){if(e.key==='Enter')$('button',d).click()});
+    ja.appendChild(d);
+  });
+
+  /* devtools mock */
+  var DT={
+    net:'<b>Network tab.</b> A list of every request this browser tab sends. A normal shopping site sends a hundred or more for one page. This page sends just one.',
+    name:'<b>Name.</b> The last part of the address the browser asked for. Click a row to open its details.',
+    status:'<b>Status.</b> A three-digit number from the server saying how the request went. 200 means it worked. Class 1 covers the whole family of these codes.',
+    type:'<b>Type.</b> What kind of thing came back. Here, a whole page you typed in yourself.',
+    headers:'<b>Headers tab.</b> Information about the request and the response, like the label on a parcel. Not the data itself.',
+    response:'<b>Response tab.</b> The data the server sent back. Here it\'s JSON, just like in Section 3.',
+    method:'<b>Request Method.</b> What the browser wanted to do. GET means "please give me this". You\'ll meet the others in class.',
+    ctype:'<b>content-type.</b> One header. It tells the browser what format the body is in: here, JSON.'
+  };
+  $$('.dt .hot').forEach(function(h){h.setAttribute('tabindex','0');function go(){$$('.dt .hot').forEach(function(x){x.classList.remove('on')});h.classList.add('on');$('#dtx').innerHTML=DT[h.dataset.dt]}
+    h.addEventListener('click',go);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+
+  /* practice terminal */
+  var out=$('#tout'),tin=$('#tin');
+  var BODY='{\n  "login": "octocat",\n  "id": 583231,\n  ...\n  "type": "User",\n  ...\n  "name": "The Octocat",\n  "company": "@github",\n  ...\n  "location": "San Francisco",\n  ...\n}\n<span class="dim">(shortened here; the real reply has about 30 fields)</span>';
+  var HEAD='<span class="st">HTTP/2 200</span>\n<span class="hd">date:</span> Mon, 07 Dec 2026 06:10:42 GMT\n<span class="hd">content-type:</span> application/json; charset=utf-8\n<span class="hd">cache-control:</span> public, max-age=60, s-maxage=60\n<span class="hd">x-github-media-type:</span> github.v3; format=json\n<span class="hd">x-ratelimit-limit:</span> 60\n<span class="hd">x-ratelimit-remaining:</span> 59\n<span class="hd">x-ratelimit-reset:</span> 1796625042\n\n';
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function print(h){out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight}
+  function run(c){
+    var cmd=c.trim();print('<span class="pr">$</span> '+esc(cmd));if(!cmd)return;
+    var t=cmd.replace(/^curl\.exe/,'curl').replace(/\s+/g,' ');
+    if(t==='help'){print('<span class="dim">Try:  curl --version   ·   curl https://api.github.com/users/octocat   ·   curl -i https://api.github.com/users/octocat   ·   clear</span>');return}
+    if(t==='clear'){out.innerHTML='';return}
+    if(t==='curl --version'||t==='curl -V'){print('curl 8.7.1 (x86_64-pc-linux-gnu) libcurl/8.7.1 OpenSSL/3.0.13\nProtocols: http https ...');return}
+    if(/^curl( -i| --include)? https?:\/\/api\.github\.com\/users\/octocat\/?$/.test(t)){
+      var withI=/ -i| --include/.test(t);
+      print((withI?HEAD:'')+BODY);
+      if(!withI)print('<span class="dim">Only the data. Now try it with -i.</span>');
+      else print('<span class="dim">The lines in blue and yellow came before the JSON. That\'s what -i shows. You\'ll name them in Class 1.</span>');
+      return}
+    if(/^curl /.test(t)&&/octocat/i.test(t)){print('<span class="er">Close! Check the address: https://api.github.com/users/octocat</span>');return}
+    if(/^curl/.test(t)){print('<span class="er">This practice terminal only knows the GitHub example. Type help.</span>');return}
+    print('<span class="er">command not found: '+esc(cmd.split(' ')[0])+'</span>  <span class="dim">(type help)</span>');
+  }
+  print('<span class="dim">Practice terminal. Nothing here touches your computer. Type help to begin.</span>');
+  $('#tform').addEventListener('submit',function(e){e.preventDefault();run(tin.value);tin.value=''});
+  $$('.term .hint button').forEach(function(b){b.addEventListener('click',function(){run(b.dataset.cmd);tin.focus()})});
+  $('#tclear').addEventListener('click',function(){out.innerHTML=''});
+
+  /* flip cards */
+  var words=[
+    ['Client','the one that asks','The program that sends a request: a browser, an app, or another company\'s system.'],
+    ['Server','the one that answers','A program, running on a computer somewhere, that waits for requests and sends responses.'],
+    ['Request','the question','What the client sends: what it wants, and any data it\'s sending along.'],
+    ['Response','the answer','What the server sends back: how it went, plus the data.'],
+    ['HTTP','the shared language','The agreed rules browsers and servers use to ask and answer. Class 1 goes through its parts.'],
+    ['API','the menu of what you can ask','A fixed set of things a system lets other programs ask for, and how to ask.'],
+    ['Endpoint','one address on that menu','One specific address you can send requests to, like /users/octocat.'],
+    ['JSON','the reply format','Plain text made of keys and values. Most servers answer in it.']
+  ];
+  var fl=$('#flips');
+  words.forEach(function(w){var b=document.createElement('button');b.className='flip';b.setAttribute('aria-label',w[0]+': click to see meaning');
+    b.innerHTML='<div class="in"><div class="f"><b>'+w[0]+'</b><span>'+w[1]+'</span><span>Tap to flip ↻</span></div><div class="bk">'+w[2]+'</div></div>';
+    b.addEventListener('click',function(){b.classList.toggle('on')});fl.appendChild(b)});
+
+  /* quiz */
+  var Q=[
+    ['Your phone app asks a server for your order history. Which one is the client?',['The server','Your phone app','The internet'],1,'The app starts the conversation, so it\'s the client.'],
+    ['In JSON, which of these is a number?',['"4999"','4999','four thousand'],1,'No quotes means a number. "4999" with quotes is text.'],
+    ['You loaded a page with DevTools already open. Where do you see what the server sent back?',['The Elements tab','The Response tab of that request','The address bar'],1,'Click the request row in the Network tab, then open Response.'],
+    ['In Windows PowerShell, what should you type to use real curl?',['curl','curl.exe','wget'],1,'In PowerShell, plain curl runs a different command. curl.exe runs the real one.']
+  ];
+  var got={},qz=$('#quiz');
+  function sc2(){var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length}
+  Q.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><div class="opts"></div><div class="fb"></div>';
+    q[1].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[2]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[3];got[qi]=true}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Have another go.';got[qi]=false}
+        sc2();
+      });$('.opts',d).appendChild(b)});
+    qz.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
