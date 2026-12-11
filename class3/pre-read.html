@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 3 Pre-Read: Ready to Grow</title>
+<meta name="claude:search" content="Interactive pre-read for Module 3 Class 3, Built to Grow. Learners get last class's FastAPI service running again, check pydantic-settings, warm up on Python modules, classes, custom exceptions, try/finally and os.getenv, meet the idea of one job per part, and learn what environment variables and API keys are, with a practice terminal, flip cards, a quick quiz and a before-class checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 pre-read. Paper-white panels, ink text, teal accents, amber highlights. */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f8; --card:#ffffff; --ink:#0f2530; --muted:#55707c; --line:#d6e1e6;
+  --teal:#0f7f99; --teal-soft:#e2f2f6; --amber:#b86e00; --amber-soft:#fff1d6;
+  --pink:#e0336f; --pink-soft:#fde7ef; --ok:#1d7f4e; --ok-soft:#e1f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#eef3f6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(15,37,48,.06),0 4px 14px rgba(15,37,48,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:112px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body)}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,246,248,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{padding-top:9px;padding-bottom:9px}
+.pct{font-size:13px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.progress>div{height:100%;width:0;background:var(--teal);transition:width .35s ease}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+nav a:hover{color:var(--teal);border-color:var(--teal)}
+nav a.done{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:34px;align-items:center;padding:46px 0 22px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:600}
+.hero h1{font-size:clamp(34px,5.6vw,52px);font-weight:700;letter-spacing:-.02em;margin:10px 0 12px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.lead{font-size:18px;color:var(--muted);margin:0 0 16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:4px 12px;font-size:13.5px;font-weight:500}
+.editor{background:var(--term);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;color:var(--term-ink)}
+.editor .chrome{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#14303b}
+.editor .chrome i{width:10px;height:10px;border-radius:50%;background:#2c5260}
+.editor .chrome span{margin-left:8px;font:12.5px var(--mono);color:#9fb9c3}
+.editor pre{margin:0;padding:16px 18px;font:14px/1.7 var(--mono);white-space:pre;overflow-x:auto}
+.editor .kw{color:#8fd3e6}.editor .st{color:#ffc978}.editor .cm{color:#7f9aa4}.editor .fn{color:#7fd6a5}
+.editor .ask{display:block;padding:0 18px 16px;font:600 14px var(--body);color:#ff9ab8}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:22px 0;box-shadow:var(--shadow)}
+section.card h2{font-size:clamp(23px,3.4vw,28px);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.num{color:var(--teal);font-family:var(--mono);font-size:.7em;vertical-align:.2em;margin-right:8px}
+h3{font-size:18.5px;margin:24px 0 6px}
+.intro{color:var(--muted);margin:4px 0 14px}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout.ok{background:var(--ok-soft);border-color:var(--ok)}
+.callout b.t{display:block;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>*{min-width:0}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfe}
+.box h4{margin:0 0 4px;font-family:var(--display);font-size:16px}
+.do li::marker{content:"✓  ";color:var(--ok)}
+.dont li::marker{content:"–  ";color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--teal-soft);color:var(--ink);font-weight:600}
+.tablewrap{overflow-x:auto}
+.done-row{display:flex;justify-content:flex-end;margin-top:18px}
+.mark{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:7px 16px;font-weight:600;font-size:14px;min-height:40px}
+.mark:hover{border-color:var(--ok);color:var(--ok)}
+.mark.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.codeblock{position:relative;margin:12px 0}
+.codeblock .label{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.codeblock pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.copy{position:absolute;top:28px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.codeblock.nolabel .copy{top:8px}
+.copy:hover{color:var(--teal);border-color:var(--teal)}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font-size:14px;min-height:36px}
+.opt:hover{border-color:var(--teal)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.fb{font-size:14px;margin-top:8px;color:var(--muted);min-height:0}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+.tablist{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
+.tablist button{font-size:14.5px;font-weight:600;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);min-height:38px}
+.tablist button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+kbd{font:600 12.5px var(--mono);background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.check{list-style:none;padding-left:0}
+.check li{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--ok);flex:none}
+.term{background:var(--term);color:var(--term-ink);border-radius:12px;overflow:hidden;margin:14px 0}
+.term .tbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#14303b;font:12px var(--mono);color:#9fb9c3}
+.term .tbar button{background:transparent;border:1px solid #2c5260;color:#9fb9c3;border-radius:6px;padding:2px 8px;font-size:12px}
+.term .out{height:300px;overflow:auto;padding:12px 14px;font:13.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.term .out .pr{color:#7fd6a5} .term .out .er{color:#ff9a9a} .term .out .hd{color:#8fd3e6} .term .out .st{color:#ffc978;font-weight:600} .term .out .dim{color:#7f9aa4}
+.term form{display:flex;gap:8px;align-items:center;border-top:1px solid #23434f;padding:8px 12px}
+.term form span{color:#7fd6a5;font:13.5px var(--mono)}
+.term input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:13.5px var(--mono);outline:none}
+.term .hint{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.term .hint button{background:#14303b;border:1px solid #2c5260;color:#cfe6ee;border-radius:6px;padding:3px 8px;font:12px var(--mono)}
+.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.flip{perspective:900px;height:160px;border:0;background:none;padding:0;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.flip .f{background:var(--card);display:flex;flex-direction:column;justify-content:space-between}
+.flip .f b{font-family:var(--display);font-size:19px}
+.flip .f span{font-size:12.5px;color:var(--muted)}
+.flip .bk{background:var(--ink);color:#e5f1f5;transform:rotateY(180deg);font-size:14px;line-height:1.45;overflow:auto}
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q .opts{flex-direction:column;align-items:stretch}
+.q .opt{border-radius:10px;text-align:left}
+.q pre{margin:6px 0 10px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.score{font-family:var(--mono);font-size:14px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 60px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:30px}
+  .two{grid-template-columns:1fr}
+  .flips{grid-template-columns:1fr 1fr}
+  section.card{padding:20px 18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.roles>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfdfe;min-width:0}
+.roles b{font-family:var(--display);font-size:16.5px;display:block}
+.roles span{font-size:14px;color:var(--muted)}
+.sorter .task{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.sorter .task p{flex:1 1 260px;margin:0;font-size:15px}
+.sorter .task .opts{flex-wrap:wrap}
+@media (max-width:760px){.roles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <p class="pct"><span id="pctText">0 of 6 sections marked done</span><span class="mono">Class 3 · Pre-read</span></p>
+    <div class="progress"><div id="bar"></div></div>
+    <nav id="nav">
+      <a href="#s1">1 Welcome</a><a href="#s2">2 Last class's service</a><a href="#s3">3 Python warm-up</a><a href="#s4">4 One job per part</a><a href="#s5">5 Settings from outside</a><a href="#s6">6 Words &amp; check</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="kicker">FDE Module 3 · Pre-read for Class 3</div>
+    <h1>Ready to <em>grow</em></h1>
+    <p class="lead">Last class, Meridian's v2 Order Service came alive in one file. Now more people are about to work on it, and it has to run in more than one place. This page gets your project and your Python ready for that.</p>
+    <div class="pills"><span class="pill">About a 20-minute read</span><span class="pill">Plus 5–10 minutes of setup</span><span class="pill">Practice terminal inside</span></div>
+  </div>
+  <div class="editor" aria-label="The single file we finished Class 2 with">
+    <div class="chrome"><i></i><i></i><i></i><span>meridian-v2/main.py</span></div>
+<pre><span class="cm"># end of Class 2: all in one file</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+<span class="cm"># models, prices, orders dict</span>
+<span class="cm"># error handlers, 7 endpoints</span>
+<span class="cm"># 180 lines, and growing</span>
+
+app = FastAPI()</pre>
+    <span class="ask">Fine for one person. What happens when three people edit it on the same day? Class 3.</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section class="card" id="s1" data-sec="1">
+  <h2><span class="num">01</span>Welcome</h2>
+  <p>In Class 2 you built Meridian's new Order Service, v2, with FastAPI. It checks every order at the door with Pydantic, and every error comes out in one format. All of it lives in one file, <code>main.py</code>.</p>
+  <p>In Class 3, Meridian's team grows. New engineers join, and v2 has to run on a second server, not just on your laptop. We'll reorganise v2 so that a team can work on it safely, and so that it can run anywhere without changing the code. One promise: every request from Class 2 will give exactly the same answer at the end.</p>
+  <div class="two">
+    <div class="box"><h4>You will</h4><ul class="do">
+      <li>Get last class's service running again</li>
+      <li>Check one extra package we use in class</li>
+      <li>Warm up five bits of Python that Class 3 leans on</li>
+      <li>Meet two ideas: one job per part, and settings that come from outside the code</li>
+      <li>Meet a few new words, gently</li>
+    </ul></div>
+    <div class="box"><h4>You do not need to</h4><ul class="dont">
+      <li>Change your Class 2 code. We do that together</li>
+      <li>Know Git well. We only talk about it</li>
+      <li>Have finished every Class 2 homework task</li>
+      <li>Memorise anything</li>
+    </ul></div>
+  </div>
+  <div class="callout tip"><b class="t">How to use this page</b>Go in order. Press <b>Mark as done</b> at the end of each section. If a setup step doesn't work within 10 minutes, stop and tell your instructor at the start of class.</div>
+  <div class="done-row"><button class="mark" data-done="1">Mark as done</button></div>
+</section>
+
+<!-- 2 -->
+<section class="card" id="s2" data-sec="2">
+  <h2><span class="num">02</span>Get last class's service running</h2>
+  <p class="intro">Class 3 starts from your Class 2 project, in the <code>meridian-v2</code> folder. Let's make sure it still runs.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac / Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>Open Command Prompt, go into the project folder and open the box (the virtual environment):
+          <div class="codeblock nolabel"><pre>cd meridian-v2
+.venv\Scripts\activate</pre><button class="copy">Copy</button></div></li>
+        <li>Start the service:
+          <div class="codeblock nolabel"><pre>fastapi dev main.py</pre><button class="copy">Copy</button></div></li>
+      </ol>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>Open Terminal, go into the project folder and open the box (the virtual environment):
+          <div class="codeblock nolabel"><pre>cd meridian-v2
+source .venv/bin/activate</pre><button class="copy">Copy</button></div></li>
+        <li>Start the service:
+          <div class="codeblock nolabel"><pre>fastapi dev main.py</pre><button class="copy">Copy</button></div></li>
+      </ol>
+    </div>
+  </div>
+  <p>In a second terminal, ask it for the list of orders:</p>
+  <div class="codeblock"><div class="label">Second terminal</div><pre>curl http://127.0.0.1:8000/v1/orders</pre><button class="copy">Copy</button></div>
+  <p>You should see <code>[]</code>, an empty list. The service just started, so it has no orders yet. Stop the service with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</p>
+  <h3>One more package</h3>
+  <p>In class we use a package called <b>pydantic-settings</b>, a helper from the same people who make Pydantic. Check whether you already have it (with the box open):</p>
+  <div class="codeblock"><div class="label">Check</div><pre>pip show pydantic-settings</pre><button class="copy">Copy</button></div>
+  <p>If you see <code>Name: pydantic-settings</code> and a version, you're done: recent installs of <code>fastapi[standard]</code> bring it along. If you see <code>WARNING: Package(s) not found: pydantic-settings</code>, install it:</p>
+  <div class="codeblock nolabel"><pre>pip install pydantic-settings</pre><button class="copy">Copy</button></div>
+  <div class="tablewrap"><table>
+    <tr><th>If you see</th><th>Try this</th></tr>
+    <tr><td><code>No module named fastapi</code>, or <code>fastapi</code> is not recognized</td><td>The box is closed. Run the activate command again, from inside <code>meridian-v2</code>.</td></tr>
+    <tr><td><code>Could not find ... main.py</code> or "file not found"</td><td>You're in the wrong folder. <code>cd</code> into <code>meridian-v2</code>, where <code>main.py</code> is.</td></tr>
+    <tr><td><code>curl: (7) Failed to connect</code></td><td>The service isn't running. Start it in the first terminal and keep that terminal open.</td></tr>
+    <tr><td>No <code>meridian-v2</code> project at all</td><td>No problem. Tell your instructor at the start of class; you'll get the Class 2 code to start from.</td></tr>
+  </table></div>
+  <div class="done-row"><button class="mark" data-done="2">Mark as done</button></div>
+</section>
+
+<!-- 3 -->
+<section class="card" id="s3" data-sec="3">
+  <h2><span class="num">03</span>Python warm-up</h2>
+  <p class="intro">Five small pieces of Python that come up in Class 3. Predict the answer first, then click.</p>
+  <div id="warm"></div>
+  <div class="callout tip"><b class="t">Rusty? That's fine</b>The class explains every new piece of syntax when it first appears. This warm-up just means the basics won't slow you down.</div>
+  <div class="done-row"><button class="mark" data-done="3">Mark as done</button></div>
+</section>
+
+<!-- 4 -->
+<section class="card" id="s4" data-sec="4">
+  <h2><span class="num">04</span>One job per part</h2>
+  <p class="intro">A small idea from everyday life, which Class 3 turns into code.</p>
+  <p>Think of a bank branch. At the counter, a clerk takes your form and checks that it's filled in properly. The branch manager decides whether your loan is allowed, using the bank's rules. The record room keeps the files.</p>
+  <div class="roles">
+    <div><b>Counter clerk</b><span>talks to customers, checks forms</span></div>
+    <div><b>Branch manager</b><span>applies the bank's rules</span></div>
+    <div><b>Record room</b><span>stores and finds files</span></div>
+  </div>
+  <p>Each person has one job. The manager never stands at the counter, and the record room never decides on loans. So when the bank changes its loan rules, only the manager's work changes. When it moves from paper files to computers, only the record room changes.</p>
+  <p>Try it: who should do each task?</p>
+  <div class="sorter" id="sorter"></div>
+  <div class="callout tip"><b class="t">Why this matters for v2</b>Right now our <code>main.py</code> is a branch where one person does every job. In class you'll see what goes wrong with that when a team works on it, and how to give every line of code one clear job.</div>
+  <div class="done-row"><button class="mark" data-done="4">Mark as done</button></div>
+</section>
+
+<!-- 5 -->
+<section class="card" id="s5" data-sec="5">
+  <h2><span class="num">05</span>Settings that come from outside the code</h2>
+  <p class="intro">The same code will run on your laptop and on a server. Some values must be different in each place.</p>
+  <p>Meridian's v2 will call ShipFast, the courier company. To use ShipFast's service, Meridian gets an <b>API key</b>: a long secret string that proves "this request is really from Meridian". Think of it like your ATM PIN. Anyone who has it can act as you. So a key must never be shown to people who shouldn't see it.</p>
+  <p>On your laptop, v2 should use ShipFast's practice key. On the real server, the real key. Same code, different values. Values like these are called <b>settings</b> (or <b>configuration</b>).</p>
+  <p>One common way to give a program its settings from outside is an <b>environment variable</b>: a named value, like <code>APP_ENV=staging</code>, that the terminal gives to every program you start from it. Python can read it with <code>os.getenv("APP_ENV")</code>.</p>
+  <h3>Setting an environment variable</h3>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac / Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <div class="codeblock"><div class="label">PowerShell</div><pre>$env:APP_ENV = "staging"
+python -c "import os; print(os.getenv('APP_ENV'))"</pre><button class="copy">Copy</button></div>
+      <div class="codeblock"><div class="label">Command Prompt</div><pre>set APP_ENV=staging
+python -c "import os; print(os.getenv('APP_ENV'))"</pre><button class="copy">Copy</button></div>
+      <p class="small">Both print <code>staging</code>. The value lasts until you close that terminal window. In class, when the instructor writes <code>APP_ENV=production fastapi run ...</code> (the Mac and Linux way), you set the variable first with one of the lines above, then run the command.</p>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <div class="codeblock"><div class="label">Terminal</div><pre>export APP_ENV=staging
+python -c "import os; print(os.getenv('APP_ENV'))"</pre><button class="copy">Copy</button></div>
+      <p class="small">Prints <code>staging</code>. The value lasts until you close that terminal. You can also set a variable for <b>just one command</b> by writing it in front: <code>APP_ENV=dev python -c "..."</code>. You'll see this form in class.</p>
+    </div>
+  </div>
+  <h3>Try it here first, if you like</h3>
+  <p class="muted small">This practice terminal behaves like a Mac or Linux terminal. Nothing here touches your computer.</p>
+  <div class="term" aria-label="Practice terminal">
+    <div class="tbar"><span>practice terminal · type a command, or tap a suggestion</span><button id="tclear">Clear</button></div>
+    <div class="out" id="tout"></div>
+    <div class="hint"><button data-cmd="echo $APP_ENV">echo $APP_ENV</button><button data-cmd="export APP_ENV=staging">export APP_ENV=staging</button><button data-cmd="python -c &quot;import os; print(os.getenv('APP_ENV'))&quot;">read it in Python</button><button data-cmd="APP_ENV=dev python -c &quot;import os; print(os.getenv('APP_ENV'))&quot;">just for one command</button><button data-cmd="python -c &quot;import os; print(os.getenv('APP_ENVV'))&quot;">a typo in the name</button><button data-cmd="unset APP_ENV">unset APP_ENV</button><button data-cmd="help">help</button></div>
+    <form id="tform"><span id="tprompt">(.venv) $</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="Type a command"></form>
+  </div>
+  <div class="callout warn"><b class="t">Notice the typo button</b>Ask for a name that doesn't exist, and Python quietly gives you <code>None</code>. No error, no warning. Keep that in mind for class.</div>
+  <div class="done-row"><button class="mark" data-done="5">Mark as done</button></div>
+</section>
+
+<!-- 6 -->
+<section class="card" id="s6" data-sec="6">
+  <h2><span class="num">06</span>Words to know, and a quick check</h2>
+  <p class="intro">Eight words you'll hear in Class 3. Click a card to flip it. The class defines each one properly. This is just a first hello.</p>
+  <div class="flips" id="flips"></div>
+  <h3>Quick check</h3>
+  <p class="score" id="score">Score: 0 of 4</p>
+  <div id="quiz"></div>
+  <h3>Before class, if you can</h3>
+  <p class="muted small">Nothing here is a test. These just save time in class.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c1"><label for="c1">My Class 2 service starts with <code>fastapi dev main.py</code></label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><code>curl http://127.0.0.1:8000/v1/orders</code> printed <code>[]</code></label></li>
+    <li><input type="checkbox" id="c3"><label for="c3"><code>pip show pydantic-settings</code> shows a version</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4">I can open the whole <code>meridian-v2</code> folder in my code editor and see its files in the side bar</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5">I know how to set an environment variable on my laptop</label></li>
+  </ul>
+  <div class="callout ok"><b class="t">Something didn't work? That's okay</b>Note what you saw and tell your instructor at the start of class. There's a short break in the middle of class, and setup problems can be fixed then.</div>
+  <div class="callout tip"><b class="t">What happens in Class 3</b>Meridian's CTO sends a message on Monday morning: two new engineers, a new server, and a worry about last year's incident. We'll turn our one file into a codebase that a team can grow, without changing a single answer the service gives.</div>
+  <div class="done-row"><button class="mark" data-done="6">Mark as done</button></div>
+</section>
+
+<footer>FDE Module 3 · Class 3 pre-read · Built to Grow</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var KEY='fde-m3-c3-preread', N=6;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  var state=load(); state.done=state.done||{}; state.checks=state.checks||{};
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  function paint(){
+    var n=0;
+    $$('[data-done]').forEach(function(b){var k=b.dataset.done,on=!!state.done[k];b.classList.toggle('on',on);b.textContent=on?'Done ✓':'Mark as done';if(on)n++;
+      var a=$('nav a[href="#s'+k+'"]');if(a)a.classList.toggle('done',on)});
+    $('#pctText').textContent=n+' of '+N+' sections marked done';
+    $('#bar').style.width=(n/N*100)+'%';
+  }
+  $$('[data-done]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.done;state.done[k]=!state.done[k];save(state);paint()})});
+  $$('.check input').forEach(function(c){c.checked=!!state.checks[c.id];c.addEventListener('change',function(){state.checks[c.id]=c.checked;save(state)})});
+  paint();
+
+  /* tabs */
+  $$('[data-tabs]').forEach(function(t){
+    var btns=$$('[role=tab]',t);
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-selected',x===b)});
+      $$('.tabpanel',t).forEach(function(p){p.classList.toggle('active',p.dataset.panel===b.dataset.tab)});
+    })});
+  });
+  if(/Mac|Linux/.test(navigator.platform||'')){$$('[data-tabs]').forEach(function(t){var m=$('[data-tab=m]',t);if(m)m.click()})}
+
+  /* copy */
+  $$('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)}
+    try{navigator.clipboard.writeText(t).then(ok,function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })});
+
+  /* practice terminal */
+  var out=$('#tout'),tin=$('#tin'),env=null;
+  function print(h){out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight}
+  var PY=/^python3? -c ["']import os; ?print\(os\.getenv\((["'])([A-Z_]+)\1\)\)["']$/;
+  function run(c){
+    var cmd=c.trim();print('<span class="pr">(.venv) $</span> '+esc(cmd));if(!cmd)return;
+    var t=cmd.replace(/\s+/g,' ');
+    if(t==='help'){print('<span class="dim">Try:  echo $APP_ENV  ·  export APP_ENV=staging  ·  python -c "import os; print(os.getenv(\'APP_ENV\'))"  ·  APP_ENV=dev python -c "..."  ·  unset APP_ENV  ·  clear</span>');return}
+    if(t==='clear'){out.innerHTML='';return}
+    if(t==='echo $APP_ENV'){print(env===null?'':esc(env));if(env===null)print('<span class="dim">(an empty line: APP_ENV is not set in this terminal)</span>');return}
+    var m=t.match(/^export APP_ENV=(["']?)([A-Za-z0-9_\-]+)\1$/);
+    if(m){env=m[2];print('<span class="dim">(no output means it worked)</span>');return}
+    if(t==='unset APP_ENV'){env=null;print('<span class="dim">(APP_ENV removed from this terminal)</span>');return}
+    var one=t.match(/^APP_ENV=([A-Za-z0-9_\-]+) (.*)$/);
+    if(one){var mm=one[2].match(PY);
+      if(mm){print(mm[2]==='APP_ENV'?esc(one[1]):'None');print('<span class="dim">Set for this one command only. Try echo $APP_ENV now: it is unchanged.</span>');return}}
+    var p=t.match(PY);
+    if(p){if(p[2]==='APP_ENV'){print(env===null?'None':esc(env));if(env===null)print('<span class="dim">Not set, so os.getenv gives None.</span>')}
+      else{print('None');print('<span class="dim">'+esc(p[2])+' doesn\u2019t exist. No error, just None.</span>')}return}
+    if(t==='pip show pydantic-settings'){print('Name: pydantic-settings\nVersion: 2.16.4\nSummary: Settings management using Pydantic\n<span class="dim">...</span>');return}
+    print('<span class="er">This practice terminal only knows a few commands. Type help.</span>');
+  }
+  print('<span class="dim">Practice terminal. Type help, or tap the suggestions from left to right.</span>');
+  $('#tform').addEventListener('submit',function(e){e.preventDefault();run(tin.value);tin.value=''});
+  $$('.term .hint button').forEach(function(b){b.addEventListener('click',function(){run(b.dataset.cmd);tin.focus()})});
+  $('#tclear').addEventListener('click',function(){out.innerHTML=''});
+
+  /* warm-up */
+  var W=[
+    ['Two files sit in the same folder. Running python main.py prints?','# prices.py\nPRICES = {"SNK-WHT-42": 4999, "CAP-RED": 499}\n\n# main.py\nfrom prices import PRICES\nprint(PRICES["CAP-RED"])',['499','An error: PRICES is not defined in main.py','{"CAP-RED": 499}'],0,'Every .py file is a module. "from prices import PRICES" brings that one name into main.py. Class 3 splits main.py into many modules like this.'],
+    ['What does this print?','class Shelf:\n    def __init__(self):\n        self.items = {}\n\nclass Shop:\n    def __init__(self, shelf):\n        self.shelf = shelf\n\nshelf = Shelf()\na = Shop(shelf)\nb = Shop(shelf)\na.shelf.items["CAP-RED"] = 3\nprint(b.shelf.items)',['{}','{\'CAP-RED\': 3}','An error: b was never given any items'],1,'a and b were given the same Shelf object, so they share it. One object handed to two others: keep this picture in mind for class.'],
+    ['What does this print?','class OutOfStock(Exception):\n    def __init__(self, sku):\n        self.sku = sku\n\ntry:\n    raise OutOfStock("CAP-RED")\nexcept OutOfStock as e:\n    print("No stock for", e.sku)',['OutOfStock','No stock for CAP-RED','An error: Exception has no sku'],1,'You can make your own exception by inheriting from Exception, and give it any data you like. Class 3 uses this for business errors.'],
+    ['What does this print, in order?','def work():\n    print("open")\n    try:\n        print("working")\n        return "done"\n    finally:\n        print("close")\n\nprint(work())',['open, working, done','open, working, close, done','open, working, done, and close never prints'],1,'finally runs on the way out of try, even when try returns (or raises). So "close" prints before the caller prints "done".'],
+    ['APP_ENV is not set in this terminal. What does this print?','import os\nprint(os.getenv("APP_ENV"))',['None','An error: KeyError','An empty string'],0,'os.getenv returns None when the variable is missing. No error at all. That silence matters in class.']
+  ];
+  var wm=$('#warm');
+  W.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><pre>'+esc(q[1])+'</pre><div class="opts"></div><div class="fb"></div>';
+    q[2].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[3]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[4]}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Read it once more and try again.'}
+      });$('.opts',d).appendChild(b)});
+    wm.appendChild(d);
+  });
+
+  /* sorter */
+  var S=[
+    ['Check that the account number on a form has 12 digits',0],
+    ['Decide whether a customer can borrow ₹5 lakh',1],
+    ['Find the loan file of a customer from 2019',2],
+    ['Tell the customer politely that the form is missing a signature',0],
+    ['Apply the new rule: no loans above ₹10 lakh without a guarantor',1]
+  ];
+  var R=['Counter clerk','Branch manager','Record room'];
+  var so=$('#sorter');
+  S.forEach(function(s){
+    var d=document.createElement('div');d.className='task';
+    d.innerHTML='<p>'+esc(s[0])+'</p><div class="opts"></div>';
+    var fb=document.createElement('div');fb.className='fb';fb.style.flexBasis='100%';
+    R.forEach(function(r,i){var b=document.createElement('button');b.className='opt';b.textContent=r;
+      b.addEventListener('click',function(){$$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        if(i===s[1]){b.classList.add('right');fb.className='fb good';fb.textContent='Yes.'}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not quite. Whose one job is this?'}});
+      $('.opts',d).appendChild(b)});
+    d.appendChild(fb);so.appendChild(d);
+  });
+
+  /* flip cards */
+  var words=[
+    ['Module','one .py file','A single Python file. prices.py is the module "prices". Code in one module can use code from another by importing it.'],
+    ['Import','use code from another file','"import prices" or "from prices import PRICES" brings code from one module into another.'],
+    ['Package','a folder of modules','In Python, a folder of .py files with a file called __init__.py inside. (pip packages like FastAPI are also packages: folders of modules someone else wrote.)'],
+    ['Refactoring','new shape, same behaviour','Changing how code is organised without changing what it does. Proof: the same requests get the same answers.'],
+    ['Layer','one job, one group of code','A part of the code with one job, like "talk HTTP" or "store data". Class 3 builds v2 out of layers.'],
+    ['Dependency','something code needs','Anything a piece of code needs to do its work, like a database connection or a service object.'],
+    ['Environment variable','a named value from outside','A NAME=value pair the terminal or server gives to a running program. Python reads it with os.getenv.'],
+    ['API key','a password for programs','A secret string a partner like ShipFast gives you, to prove a request is really from you. Like a PIN: never share it.']
+  ];
+  var fl=$('#flips');
+  words.forEach(function(w){var b=document.createElement('button');b.className='flip';b.setAttribute('aria-label',w[0]+': click to see meaning');
+    b.innerHTML='<div class="in"><div class="f"><b>'+w[0]+'</b><span>'+w[1]+'</span><span>Tap to flip ↻</span></div><div class="bk">'+w[2]+'</div></div>';
+    b.addEventListener('click',function(){b.classList.toggle('on')});fl.appendChild(b)});
+
+  /* quiz */
+  var Q=[
+    ['You move code from one big file into five smaller files. Every request still gets exactly the same response. What is this kind of change called?',['Refactoring','Debugging','Deployment'],0,'Refactoring: same behaviour, better structure. Class 3 is one big refactoring of v2.'],
+    ['You run export APP_ENV=staging in one terminal, then open a brand-new terminal and run echo $APP_ENV. What do you see?',['staging','An empty line','An error: APP_ENV is not defined'],1,'A variable set with export lives only in that terminal (and the programs started from it). A new terminal starts without it.'],
+    ['Why should Meridian\'s ShipFast API key never be written inside code that goes to GitHub?',['GitHub automatically rejects any file that contains an API key','Anyone who can read the code could use the key','Python refuses to run a .py file that has a key written in it'],1,'An API key works like a PIN. Whoever has it can call ShipFast as Meridian. Class 3 shows where it should live instead.'],
+    ['Which of these is a Python package, in the sense Class 3 uses?',['Any single .py file that is longer than 100 lines','A folder of modules with an __init__.py file','A function that imports functions from other files'],1,'A folder of modules with __init__.py inside. Class 3 builds v2 as a package called app.']
+  ];
+  var got={},qz=$('#quiz');
+  function sc2(){var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length}
+  Q.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><div class="opts"></div><div class="fb"></div>';
+    q[1].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[2]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[3];got[qi]=true}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Have another go.';got[qi]=false}
+        sc2();
+      });$('.opts',d).appendChild(b)});
+    qz.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

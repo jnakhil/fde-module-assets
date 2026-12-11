@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 3 Post-Read: Built to Grow</title>
+<meta name="claude:search" content="Interactive post-read for Module 3 Class 3, Built to Grow. Recaps how Meridian's v2 Order Service was split into routers, services, repositories and schemas, dependency injection with Depends and yield, and settings and secrets with pydantic-settings. Has a request stepper, a concept notebook, three labs (circular imports, one store per app versus per request, where a setting comes from), fix-the-code exercises, a quiz, tested homework answers, a cheat sheet and a reflection.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 post-read. Warm paper, navy ink, signal pink for problems, teal for answers. */
+:root{
+  color-scheme:light;
+  --bg:#f6f3ee; --surface:#ffffff; --ink:#0d2431; --muted:#5b6b73; --line:#e3ddd3; --line2:#cfc7ba;
+  --pink:#e0336f; --pink-soft:#fde8ef; --teal:#0f7f99; --teal-soft:#e1f1f5; --amber:#a86400; --amber-soft:#fdf0d8;
+  --ok:#1b7c4c; --ok-soft:#e2f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#f1ede6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body);padding:0 16px 64px}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.2vw,38px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 .85em;max-width:70ch}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+
+.bar{position:sticky;top:0;z-index:30;margin:0 -16px;padding:0 16px;background:rgba(246,243,238,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:980px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:5px 12px;border-radius:99px}
+.bar a:hover{color:var(--ink);background:var(--pink-soft)}
+.bar a.on{background:var(--ink);color:#fff}
+.prog{height:3px;background:var(--line);margin:0 -16px}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:54px 0 36px}
+.hero>*{min-width:0}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6.6vw,64px);font-weight:700;letter-spacing:-.03em}
+.hero h1 mark{background:linear-gradient(transparent 60%,var(--pink-soft) 60%);color:var(--pink);padding:0 .06em}
+.lede{font-size:18px;color:var(--muted);margin:18px 0 20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:13.5px;padding:4px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.slip{background:var(--surface);border:2px solid var(--ink);border-radius:8px;box-shadow:7px 7px 0 var(--pink);transform:rotate(-1.2deg);max-width:380px;justify-self:center;width:100%}
+.slip .top{background:var(--ink);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font:12px var(--mono);letter-spacing:.06em}
+.slip .body{padding:12px 12px 6px;font:12.5px var(--mono)}
+.slip .r{display:grid;grid-template-columns:58px 1fr auto;gap:6px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px}
+.slip .r .why{color:var(--muted);font-size:11.5px}
+.slip .r .st{font:700 11px var(--mono);padding:2px 6px;border-radius:4px;color:#fff;background:var(--bad);opacity:0;transform:scale(1.6) rotate(-8deg);transition:opacity .3s,transform .3s}
+.slip .r.on{background:var(--bad-soft);border-color:#efc0c0}
+.slip .r.on .st{opacity:1;transform:none}
+.slip .foot{display:flex;justify-content:space-between;align-items:center;padding:4px 14px 12px;font:12px var(--mono);color:var(--muted)}
+.slip .foot button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:4px 10px;font-size:12.5px}
+
+section{padding:52px 0 6px;scroll-margin-top:60px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:600}
+.intro{color:var(--muted);margin:10px 0 24px;max-width:64ch;font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.row{display:grid;gap:16px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.two>*,.three>*{min-width:0}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.pink{background:var(--pink-soft);border-color:var(--pink)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout b.t{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f3eee6;font-weight:600}
+.tablewrap{overflow-x:auto;margin:12px 0}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.codeblock{position:relative;margin:12px 0}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);color:var(--muted)}
+.copy:hover{color:var(--pink);border-color:var(--pink)}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn:hover{background:#1c3a4a}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--pink-soft)}
+.btn.pink{background:var(--pink)}
+.btn:disabled{opacity:.45;cursor:default}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.fb{font-size:14.5px;margin-top:8px;color:var(--muted)}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* stack */
+.stack{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--surface)}
+.layer b{font-family:var(--display);font-size:17px}
+.layer .tagx{font:600 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
+.layer.dark{background:var(--ink);color:#e5f1f5;border-color:var(--ink)}
+.layer.dark .tagx{color:#9fc0cc}
+.layer.us{background:var(--teal-soft);border-color:#bfe0e8}
+.down{text-align:center;color:var(--pink);font-size:18px;line-height:1}
+
+/* FDE choices */
+.pick{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:12px 0}
+.pick blockquote{margin:0 0 10px;padding:0 0 0 12px;border-left:3px solid var(--pink);font-style:italic}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 13px;text-align:left;font-size:15px;min-height:40px}
+.opt:hover{border-color:var(--ink)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+
+/* stepper */
+.stepper .rowx{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:stretch;margin-bottom:8px}
+.stepper .cell{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);transition:background .3s,border-color .3s,opacity .3s;opacity:.45}
+.stepper .eq{display:grid;place-items:center;color:var(--muted);font-weight:700;opacity:.45}
+.stepper .rowx.on .cell{opacity:1;border-color:var(--pink);background:var(--pink-soft)}
+.stepper .rowx.on .eq{opacity:1;color:var(--pink)}
+.stepper .rowx.past .cell,.stepper .rowx.past .eq{opacity:1}
+.stepper .colh{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.stepcap{min-height:52px;font-size:15.5px;margin:6px 0 12px}
+
+/* notebook */
+.nb{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.nb>*{min-width:0}
+.topics{display:flex;flex-direction:column;gap:4px}
+.topics button{text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 11px;font-size:14.5px;color:var(--muted)}
+.topics button:hover{background:var(--surface);color:var(--ink)}
+.topics button[aria-selected="true"]{background:var(--ink);color:#fff}
+.topic h3{margin-top:0;font-size:22px}
+.topic pre{margin:10px 0}
+.take{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--teal-soft);border-left:5px solid var(--teal);font-size:15px}
+.take b{font-family:var(--display)}
+
+/* labs */
+.routes{display:grid;gap:6px;margin:6px 0 12px}
+.route{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);font:13.5px var(--mono);transition:all .25s}
+.route .n{font:700 12px var(--mono);color:var(--muted);width:18px}
+.route.hit{border-color:var(--pink);background:var(--pink-soft)}
+.route.skip{opacity:.45}
+.m{font:700 11px var(--mono);padding:3px 7px;border-radius:5px;color:#fff;min-width:46px;text-align:center;background:#2f7d5b}
+.urls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.urls button,.chips button{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:6px 11px;font:13px var(--mono);min-height:38px}
+.urls button.sel,.chips button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.resp{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font:13px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:70px}
+.resp .s2{color:#7fd6a5;font-weight:600}.resp .s4{color:#ff9ab8;font-weight:600}.resp .dim{color:#7f9aa4}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lab-grid>*{min-width:0}
+.lbl{font:600 11.5px var(--mono);letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:14px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tl{position:relative;margin:14px 0 4px}
+.tl .axis{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--muted);margin-left:120px;border-top:1px solid var(--line2);padding-top:3px}
+.tl .lane{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:0;margin:6px 0}
+.tl .lane .nm{font:12.5px var(--mono);color:var(--ink)}
+.tl .track{position:relative;height:26px;background:#f3efe8;border-radius:6px}
+.tl .seg2{position:absolute;top:3px;height:20px;border-radius:4px;font:600 11px var(--mono);color:#fff;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;width:0;transition:width .6s ease}
+.tl .seg2.qq{background:repeating-linear-gradient(45deg,#e8c6d2,#e8c6d2 6px,#f3dce4 6px,#f3dce4 12px);color:var(--pink)}
+.tl .seg2.w{background:var(--teal)}
+.tl .seg2.p{background:#9fb6bf}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+.stat{font:13.5px var(--mono);margin-top:10px}
+.stat b{color:var(--pink)} .stat i{font-style:normal;color:var(--ok);font-weight:600}
+
+/* fix the code */
+.fixc{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;margin:12px 0}
+.fixc h4{margin:0 0 6px;font-family:var(--display);font-size:16.5px}
+.fixc .sym{font-size:14.5px;color:var(--bad);margin:8px 0}
+.fixc .ans{display:none;margin-top:10px}
+.fixc .ans.show{display:block}
+.fixc .ans pre{background:var(--ok-soft);border-color:#bfe3cc}
+
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--surface)}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q pre{margin:4px 0 10px;font-size:13.5px}
+.score{font:600 14px var(--mono);color:var(--muted)}
+
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:10px 0}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Show sample answer";font:500 12.5px var(--mono);color:var(--teal);white-space:nowrap}
+details[open] summary::after{content:"Hide"}
+details .in{padding:0 16px 14px}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:14px 0 4px}
+.task h4{margin:0 0 4px;font-family:var(--display);font-size:17px}
+.tag2{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:99px;background:var(--pink-soft);color:var(--pink);margin-right:6px;vertical-align:2px}
+
+textarea{width:100%;min-height:96px;font:15px/1.5 var(--body);padding:10px 12px;border:1px solid var(--line2);border-radius:10px;resize:vertical}
+.saved{font:12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:18px}
+
+.next{background:var(--ink);color:#e7f1f5;border-radius:16px;padding:28px;margin-top:52px}
+.next h2{color:#fff}
+.next .kicker{color:#ff8db4}
+.next pre{background:#122f3c;border-color:#24495a;color:#d7ecf2}
+.next p{color:#c3d8e0}
+.next .copy{background:#122f3c;border-color:#24495a;color:#9fb9c3}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 0}
+
+@media (max-width:780px){
+  .hero{grid-template-columns:1fr;padding-top:34px}
+  .two,.three,.nb,.lab-grid{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr;gap:4px}
+  .topics{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .topics button{white-space:nowrap}
+  .stepper .rowx,.stepper .colh{grid-template-columns:1fr 22px 1fr}
+  .tl .lane{grid-template-columns:84px 1fr}.tl .axis{margin-left:84px}
+  .tl .lane .nm{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.slip .r{grid-template-columns:1fr auto}
+.slip .r .st{background:var(--teal)}
+.slip .r.on{background:var(--teal-soft);border-color:#bfe0e8}
+.trace{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font:13px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:120px}
+.trace .ok{color:#7fd6a5}.trace .er{color:#ff9ab8}.trace .dim{color:#7f9aa4}.trace .wa{color:#ffc978}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.files>*{min-width:0}
+.files pre{font-size:13px}
+.flabel{font:600 12px var(--mono);color:var(--muted);margin-bottom:4px}
+.stores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.store{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);font:12.5px/1.5 var(--mono);min-height:84px;transition:opacity .3s}
+.store b{font-family:var(--body);font-size:13px;display:block;margin-bottom:2px}
+.store.gone{opacity:.35}
+.store.hit{border-color:var(--pink);background:var(--pink-soft)}
+.envrow{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;margin:8px 0}
+.envrow>*{min-width:0}
+@media (max-width:780px){.files,.stores{grid-template-columns:1fr}.envrow{grid-template-columns:1fr;gap:4px}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in" id="chap">
+  <a href="#picture">Big picture</a><a href="#fde">The FDE way</a><a href="#journey">One request</a><a href="#notebook">Concepts</a><a href="#labs">Try it</a><a href="#fix">Fix the code</a><a href="#check">Check yourself</a><a href="#practice">Practice</a><a href="#keep">Keep this</a><a href="#loop">Close the loop</a>
+</div></div>
+<div class="prog"><i id="prog"></i></div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">FDE Module 3 · Class 3 · Post-read</div>
+    <h1>Built to <mark>grow</mark></h1>
+    <p class="lede">Go back over how one 180-line file became a codebase a team can share: layers with one job each, dependencies that FastAPI hands over, and settings that live outside the code. Then break things on purpose in three small labs.</p>
+    <div class="meta"><span class="pill">About a 35-minute read</span><span class="pill">Nothing here is graded</span><span class="pill">Best on a laptop</span></div>
+  </div>
+  <div class="slip" aria-label="The v2 codebase after Class 3: one job per file">
+    <div class="top"><span>MERIDIAN-V2 · APP/</span><span>v2</span></div>
+    <div class="body" id="slip"></div>
+    <div class="foot"><span>same answers, new shape</span><button id="replay">Replay ↻</button></div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="picture">
+  <div class="kicker">01 · The big picture</div>
+  <h2>Where we are, and what we built</h2>
+  <p class="intro">Vikram Shetty (CTO) sent three worries on Monday morning. Here's each one, and what we did about it.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Vikram's worry</th><th>What goes wrong in one file</th><th>What we did</th></tr>
+    <tr><td>Rohan Gupta and Sneha Pillai (Backend Engineers) join on Wednesday</td><td>Both edit the same <code>main.py</code>: merge conflicts. Rules get copied into the webhook and drift apart.</td><td>Routers, services, repositories and schemas in separate files. The webhook calls the same <code>OrderService</code>.</td></tr>
+    <tr><td>A staging server is ready</td><td>Different URLs and keys per place means editing code to deploy.</td><td>One code. Settings come from environment variables through <code>pydantic-settings</code>. A <code>/health</code> endpoint for the platform.</td></tr>
+    <tr><td>Last year's leaked ShipFast key</td><td>A key written in code goes to GitHub and stays in its history.</td><td>Key in <code>.env</code> (laptop only, in <code>.gitignore</code>), <code>SecretStr</code>, and fail fast when it's missing.</td></tr>
+  </table></div>
+  <h3>The layers we built today</h3>
+  <div class="stack">
+    <div class="layer dark"><div><span class="tagx">main.py · errors.py</span><b>The app</b></div><div>Assembles everything: includes the routers, registers the error handlers, reads settings at startup.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer"><div><span class="tagx">routers/ · reception</span><b>HTTP only</b></div><div>Paths, methods, status codes. Each endpoint declares what it needs and calls the service.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer us"><div><span class="tagx">services/ · the doctor</span><b>Meridian's rules</b></div><div>Prices, totals, "a shipped order can't be cancelled". No FastAPI, no status codes. Raises business exceptions.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer"><div><span class="tagx">repositories/ · records room</span><b>The data</b></div><div>Save, find, delete. The only code that knows orders sit in a dict today. In Class 5, only this changes.</div></div>
+  </div>
+  <p class="small muted" style="margin-top:10px">Alongside: <code>schemas/</code> (the standard forms: Pydantic models), <code>dependencies.py</code> (how the pieces are wired), <code>config.py</code> (settings).</p>
+  <div class="callout pink"><b class="t">The one-line diagnosis</b>One file isn't wrong because it's long. It's wrong because every change, by every person, for every reason, lands in the same place. Give every line one home, and each change has one place to go.</div>
+</section>
+
+<!-- 2 -->
+<section id="fde">
+  <div class="kicker">02 · The FDE way</div>
+  <h2>The decisions behind the code</h2>
+  <p class="intro">None of these has one right answer for every client. An FDE picks based on the team, the callers and what can go wrong.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Question</th><th>Option A</th><th>Option B</th><th>Ask yourself</th></tr>
+    <tr><td>Split into layers?</td><td>One file</td><td>Routers, services, repositories</td><td>Will a second person, or a second entry point (webhook, importer), touch this code?</td></tr>
+    <tr><td>Where does a rule go?</td><td>In the endpoint</td><td>In the service</td><td>Does every channel, including non-HTTP ones, need this rule?</td></tr>
+    <tr><td>Create once, or per request?</td><td>Module level, one object</td><td>Inside the dependency, new every request</td><td>Does this object hold data that must survive between requests?</td></tr>
+    <tr><td>Where do secrets live?</td><td><code>.env</code> on your laptop</td><td>Real environment variables or a secret manager on servers</td><td>Who can read this value, and would we know if it changed?</td></tr>
+  </table></div>
+  <h3>Practise: pick the better call</h3>
+  <div id="picks"></div>
+</section>
+
+<!-- 3 -->
+<section id="journey">
+  <div class="kicker">03 · One request, start to end</div>
+  <h2>Follow POST /v1/orders through the files</h2>
+  <p class="intro">Cartwave sends an order. Step through every file it touches, with the hospital from class alongside.</p>
+  <div class="panel stepper">
+    <div class="colh"><span>At the hospital</span><span></span><span>In Meridian's v2</span></div>
+    <div id="steps"></div>
+    <div class="stepcap" id="stepcap" aria-live="polite"></div>
+    <div class="ctl"><button class="btn ghost" id="sback">Back</button><button class="btn pink" id="snext">Next step</button><span class="mono small muted" id="scount"></span></div>
+  </div>
+  <div class="callout tip"><b class="t">Watch it again</b>The class animations: <a href="animations/one-request-through-the-layers.html">one request through every layer</a> · <a href="animations/the-circular-import-trap.html">the circular import trap</a> · <a href="animations/one-store-or-a-new-one.html">one store, or a new one every time?</a> · <a href="animations/yield-open-hand-over-clean-up.html">yield: open, hand over, clean up</a>.</div>
+</section>
+
+<!-- 4 -->
+<section id="notebook">
+  <div class="kicker">04 · Reference</div>
+  <h2>The concept notebook</h2>
+  <p class="intro">Every idea from class, one at a time, with the code. Pick a topic.</p>
+  <div class="nb">
+    <div class="topics" role="tablist" id="topics"></div>
+    <div class="panel topic" id="topic" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="labs">
+  <div class="kicker">05 · Try it yourself</div>
+  <h2>Three small labs</h2>
+  <p class="intro">Each lab is one trap from class. Break it on purpose, then fix it. Every output here was checked against real FastAPI 0.165 and pydantic-settings 2.16.</p>
+
+  <h3>Lab 1 · Who imports whom?</h3>
+  <p class="muted">Four ways to split the same two files. Pick one, read the code, predict, then run <code>fastapi dev main.py</code>.</p>
+  <div class="panel">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version" id="cv"></span></div>
+    <div class="files"><div><div class="flabel">main.py</div><pre id="cmain"></pre></div><div><div class="flabel">orders.py</div><pre id="cord"></pre></div></div>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink" id="crun">Run fastapi dev main.py</button></div>
+    <div class="trace" id="ctrace"><span class="dim">Pick a version and press Run.</span></div>
+  </div>
+
+  <h3>Lab 2 · One store, or a new one every time?</h3>
+  <p class="muted"><code>OrderRepository</code> keeps orders in a dict inside the object. Pick how <code>get_order_repository</code> gets one, then send requests.</p>
+  <div class="panel">
+    <div class="ctl"><span class="seg" role="group" aria-label="Repository version"><button aria-pressed="true" data-rv="one">return _order_repository</button><button aria-pressed="false" data-rv="new">return OrderRepository()</button></span></div>
+    <div class="ctl"><button class="btn" id="spost">POST /v1/orders</button><button class="btn ghost" id="sget">GET /v1/orders/104223</button><button class="btn ghost" id="slist">GET /v1/orders</button><button class="btn ghost" id="sreset">Restart the server</button></div>
+    <div class="lbl">Order stores in memory</div>
+    <div class="stores" id="stores"></div>
+    <div class="lbl">Responses</div>
+    <div class="trace" id="strace"><span class="dim">Send a request.</span></div>
+  </div>
+
+  <h3>Lab 3 · Where does this setting come from?</h3>
+  <p class="muted">The <code>Settings</code> class from class: <code>app_env</code> (default <code>"dev"</code>, only dev, staging or production), <code>shipfast_base_url</code> and <code>shipfast_api_key</code> (both required). <code>.env</code> always has <code>SHIPFAST_BASE_URL</code>. Set the rest, then start the app.</p>
+  <div class="panel">
+    <div class="envrow"><span class="lbl" style="margin:0">Real environment variable APP_ENV</span><span class="seg" role="group" aria-label="Real APP_ENV" id="e1"><button aria-pressed="true" data-v="">not set</button><button aria-pressed="false" data-v="staging">staging</button><button aria-pressed="false" data-v="prod">prod</button></span></div>
+    <div class="envrow"><span class="lbl" style="margin:0">APP_ENV line in .env</span><span class="seg" role="group" aria-label=".env APP_ENV" id="e2"><button aria-pressed="true" data-v="">no line</button><button aria-pressed="false" data-v="dev">dev</button><button aria-pressed="false" data-v="production">production</button></span></div>
+    <div class="envrow"><span class="lbl" style="margin:0">SHIPFAST_API_KEY in .env</span><span class="seg" role="group" aria-label="API key in .env" id="e3"><button aria-pressed="true" data-v="yes">yes</button><button aria-pressed="false" data-v="no">no</button></span></div>
+    <div class="lbl">.env file</div>
+    <pre id="envfile"></pre>
+    <div class="lbl">Starting the app: Settings()</div>
+    <div class="trace" id="etrace"></div>
+    <div class="fb" id="efb"></div>
+  </div>
+  <div class="callout warn"><b class="t">Notice in Lab 3</b>A real environment variable always beats the value in <code>.env</code>. And the key never prints: <code>SecretStr</code> shows stars, even here.</div>
+</section>
+
+<!-- 6 -->
+<section id="fix">
+  <div class="kicker">06 · Code practice</div>
+  <h2>Fix the code</h2>
+  <p class="intro">Each snippet runs, but it does something wrong. Read the symptom, decide the fix, then reveal ours.</p>
+  <div id="fixes"></div>
+</section>
+
+<!-- 7 -->
+<section id="check">
+  <div class="kicker">07 · Check yourself</div>
+  <h2>Six quick questions</h2>
+  <p class="intro">Pick an answer to see why it's right or wrong. Change your mind as often as you like.</p>
+  <p class="score" id="score">Score: 0 of 6</p>
+  <div id="quiz"></div>
+</section>
+
+<!-- 8 -->
+<section id="practice">
+  <div class="kicker">08 · Practice</div>
+  <h2>Homework, with sample answers</h2>
+  <p class="intro">These are the homework tasks from class. Try each one yourself first. The sample code was run and tested against FastAPI 0.165, on top of the final Class 3 code.</p>
+
+  <div class="task"><h4><span class="tag2">Homework 1</span>Customers, the layered way</h4><code>POST /v1/customers</code> and <code>GET /v1/customers/{customer_id}</code> across all four layers, with a <code>CustomerNotFound</code> business exception mapped to 404 <code>CUSTOMER_NOT_FOUND</code>, wired with <code>Depends</code>.</div>
+  <details><summary>Sample code: four new files</summary><div class="in">
+    <div class="codeblock"><pre># app/schemas/customers.py   (new file)
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class CustomerCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    mobile: str = Field(pattern=r&quot;^[6-9][0-9]{9}$&quot;)
+
+
+class CustomerOut(BaseModel):
+    customer_id: int
+    name: str
+    email: EmailStr
+    mobile: str
+    created_at: datetime
+
+# app/repositories/customers.py   (new file)
+class CustomerRepository:
+    &quot;&quot;&quot;The only code that knows WHERE customers are stored. Today: a dict.&quot;&quot;&quot;
+
+    def __init__(self):
+        self._customers: dict[int, dict] = {}
+        self._next_id = 501
+
+    def add(self, customer: dict) -&gt; dict:
+        customer[&quot;customer_id&quot;] = self._next_id
+        self._customers[self._next_id] = customer
+        self._next_id += 1
+        return customer
+
+    def get(self, customer_id: int) -&gt; dict | None:
+        return self._customers.get(customer_id)
+
+# app/services/customers.py   (new file)
+from datetime import datetime, timezone
+
+from app.exceptions import CustomerNotFound
+from app.repositories.customers import CustomerRepository
+from app.schemas.customers import CustomerCreate
+
+
+class CustomerService:
+    &quot;&quot;&quot;Customer rules. No HTTP here.&quot;&quot;&quot;
+
+    def __init__(self, customers: CustomerRepository):
+        self.customers = customers
+
+    def create(self, data: CustomerCreate) -&gt; dict:
+        customer = {**data.model_dump(), &quot;created_at&quot;: datetime.now(timezone.utc)}
+        return self.customers.add(customer)
+
+    def get(self, customer_id: int) -&gt; dict:
+        customer = self.customers.get(customer_id)
+        if customer is None:
+            raise CustomerNotFound(customer_id)
+        return customer
+
+# app/routers/customers.py   (new file)
+from fastapi import APIRouter
+
+from app.dependencies import CustomerServiceDep
+from app.schemas.customers import CustomerCreate, CustomerOut
+
+router = APIRouter(prefix=&quot;/v1/customers&quot;, tags=[&quot;customers&quot;])
+
+
+@router.post(&quot;&quot;, response_model=CustomerOut, status_code=201)
+def create_customer(customer: CustomerCreate, service: CustomerServiceDep):
+    return service.create(customer)
+
+
+@router.get(&quot;/{customer_id}&quot;, response_model=CustomerOut)
+def get_customer(customer_id: int, service: CustomerServiceDep):
+    return service.get(customer_id)</pre><button class="copy">Copy</button></div>
+    <p class="small">Then the small additions to existing files:</p>
+    <div class="codeblock"><pre># app/exceptions.py   ADD at the end
+class CustomerNotFound(Exception):
+    def __init__(self, customer_id: int):
+        self.customer_id = customer_id
+
+
+# app/errors.py   ADD CustomerNotFound to the &quot;from app.exceptions import ...&quot; line,
+# then ADD this handler inside register_error_handlers(app)
+    @app.exception_handler(CustomerNotFound)
+    def customer_not_found(request: Request, exc: CustomerNotFound):
+        return JSONResponse(status_code=404, content=error_body(&quot;CUSTOMER_NOT_FOUND&quot;, f&quot;No customer with ID {exc.customer_id}&quot;))
+
+
+# app/dependencies.py   ADD these imports with the others
+from app.repositories.customers import CustomerRepository
+from app.services.customers import CustomerService
+
+# ADD below _order_repository = OrderRepository()
+_customer_repository = CustomerRepository()  # same idea: exactly one store
+
+# ADD at the end of the file
+def get_customer_service() -&gt; CustomerService:
+    return CustomerService(_customer_repository)
+
+
+CustomerServiceDep = Annotated[CustomerService, Depends(get_customer_service)]
+
+
+# app/main.py   change the routers import, and ADD one line at the end
+from app.routers import customers, health, orders
+app.include_router(customers.router)</pre><button class="copy">Copy</button></div>
+    <p class="small">What you should see:</p>
+    <pre>POST /v1/customers  {&quot;name&quot;: &quot;Asha Rao&quot;, &quot;email&quot;: &quot;asha@mail.in&quot;, &quot;mobile&quot;: &quot;9876543210&quot;}
+-&gt; 201  {&quot;customer_id&quot;: 501, &quot;name&quot;: &quot;Asha Rao&quot;, &quot;email&quot;: &quot;asha@mail.in&quot;, &quot;mobile&quot;: &quot;9876543210&quot;, &quot;created_at&quot;: &quot;...&quot;}
+
+GET /v1/customers/999
+-&gt; 404  {&quot;error&quot;: {&quot;code&quot;: &quot;CUSTOMER_NOT_FOUND&quot;, &quot;message&quot;: &quot;No customer with ID 999&quot;, &quot;request_id&quot;: &quot;req_...&quot;}}
+
+POST /v1/customers  {&quot;name&quot;: &quot;A&quot;, &quot;email&quot;: &quot;x@&quot;, &quot;mobile&quot;: &quot;12345&quot;}
+-&gt; 422  {&quot;error&quot;: {&quot;code&quot;: &quot;VALIDATION_FAILED&quot;, &quot;message&quot;: &quot;Request has invalid fields&quot;, &quot;request_id&quot;: &quot;req_...&quot;,
+          &quot;details&quot;: [{&quot;field&quot;: &quot;body.name&quot;, &quot;problem&quot;: &quot;String should have at least 2 characters&quot;},
+                      {&quot;field&quot;: &quot;body.email&quot;, &quot;problem&quot;: &quot;value is not a valid email address: There must be something after the @-sign.&quot;},
+                      {&quot;field&quot;: &quot;body.mobile&quot;, &quot;problem&quot;: &quot;String should match pattern &#x27;^[6-9][0-9]{9}$&#x27;&quot;}]}}</pre>
+    <p class="small muted">Notice: the service knows nothing about 404, and you wrote no code for the 422. The validation handler from Class 2 covers every model.</p>
+  </div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 2</span>Rohan's webhook</h4><code>routers/webhooks.py</code> with <code>POST /v1/webhooks/cartwave</code> using <code>OrderServiceDep</code>. Prove the order is then visible at <code>GET /v1/orders/{order_id}</code>.</div>
+  <details><summary>Sample code</summary><div class="in">
+    <div class="codeblock"><pre># app/routers/webhooks.py   (new file)
+from fastapi import APIRouter
+
+from app.dependencies import OrderServiceDep
+from app.schemas.orders import OrderCreate, OrderOut
+
+router = APIRouter(prefix=&quot;/v1/webhooks&quot;, tags=[&quot;webhooks&quot;])
+
+
+@router.post(&quot;/cartwave&quot;, response_model=OrderOut, status_code=201)
+def cartwave_order(order: OrderCreate, service: OrderServiceDep):
+    return service.create(order)
+
+
+# app/main.py   add webhooks to the routers import, and ADD one line at the end
+from app.routers import customers, health, orders, webhooks
+app.include_router(webhooks.router)</pre><button class="copy">Copy</button></div>
+    <pre>POST /v1/webhooks/cartwave   (the first check curl&#x27;s body, with &quot;channel&quot;: &quot;cartwave&quot;)
+-&gt; 201  {&quot;order_id&quot;: 104223, &quot;status&quot;: &quot;placed&quot;, &quot;channel&quot;: &quot;cartwave&quot;, ..., &quot;total&quot;: 9998, ...}
+
+GET /v1/orders/104223
+-&gt; 200  {&quot;order_id&quot;: 104223, &quot;status&quot;: &quot;placed&quot;, &quot;channel&quot;: &quot;cartwave&quot;, ...}
+
+GET /v1/orders?channel=cartwave
+-&gt; 200  [{&quot;order_id&quot;: 104223, ...}]</pre>
+    <p class="small muted">It works because both routers get their service from the same dependency, and that dependency hands out the one <code>_order_repository</code>. Compare with the two-dicts bug from class.</p>
+  </div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 3</span>Two new settings</h4><code>payflow_webhook_secret: SecretStr</code> (required) and <code>orders_max_page_size: int = 100</code>, used so <code>limit</code> never goes above it. Update <code>.env.example</code>, then remove the secret from <code>.env</code> and paste the startup error.</div>
+  <details><summary>Sample code</summary><div class="in">
+    <div class="codeblock"><pre># app/config.py   ADD two fields inside class Settings, below shipfast_api_key
+    payflow_webhook_secret: SecretStr      # required, no default
+    orders_max_page_size: int = 100        # optional, default 100
+
+
+# app/routers/orders.py   add SettingsDep to the dependencies import
+from app.dependencies import ExistingOrder, OrderServiceDep, SettingsDep
+
+# and change list_orders to this
+@router.get(&quot;&quot;, response_model=list[OrderOut])
+def list_orders(
+    service: OrderServiceDep,
+    settings: SettingsDep,
+    status: str | None = None,
+    channel: Channel | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    limit = min(limit, settings.orders_max_page_size)   # never more than the setting allows
+    return service.list(status, channel, limit)
+
+
+# .env.example   ADD
+PAYFLOW_WEBHOOK_SECRET=put-your-payflow-sandbox-secret-here
+ORDERS_MAX_PAGE_SIZE=100
+
+# .env   ADD (any fake value works on your laptop)
+PAYFLOW_WEBHOOK_SECRET=pf_whsec_test_51c0</pre><button class="copy">Copy</button></div>
+    <pre># With ORDERS_MAX_PAGE_SIZE=2 and 5 orders saved:
+GET /v1/orders            -&gt; 200, 2 orders (limit 20 was capped to 2)
+
+# With PAYFLOW_WEBHOOK_SECRET removed from .env, fastapi dev app/main.py stops at startup:
+1 validation error for Settings
+payflow_webhook_secret
+  Field required [type=missing, input_value={...}, input_type=dict]</pre>
+  </div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 4</span>FDE practice: a 10-line README</h4>"Run v2 on your laptop", for Rohan and Sneha.</div>
+  <details><summary>A sample README.md</summary><div class="in">
+    <div class="codeblock"><pre># Meridian Order Service v2
+
+1. Python 3.11+. From this folder: python3 -m venv .venv
+2. Activate it: source .venv/bin/activate   (Windows: .venv\Scripts\activate)
+3. pip install &quot;fastapi[standard]&quot;
+4. Copy .env.example to .env and fill in the sandbox values (ask Sneha for the ShipFast key)
+5. Run: fastapi dev app/main.py, then open http://127.0.0.1:8000/docs
+6. Check: curl http://127.0.0.1:8000/health  -&gt;  {&quot;status&quot;:&quot;ok&quot;,&quot;env&quot;:&quot;dev&quot;,...}
+Never commit .env. Real keys live only in the server&#x27;s environment.</pre><button class="copy">Copy</button></div>
+    <p class="small muted">Good READMEs answer "what do I run, in what order, and how do I know it worked?" Notice step 4 names where the real key comes from without writing it down.</p>
+  </div></details>
+</section>
+
+<!-- 9 -->
+<section id="keep">
+  <div class="kicker">09 · Keep this</div>
+  <h2>Cheat sheet</h2>
+  <p class="intro">Screenshot it, print it, pin it. Class 4 starts from exactly this code.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Idea</th><th>In one line</th><th>In code</th></tr>
+    <tr><td>Module, package</td><td>One .py file / a folder of them with <code>__init__.py</code></td><td><code>app/routers/orders.py</code> = <code>app.routers.orders</code></td></tr>
+    <tr><td>Circular import</td><td>Two files import each other; one is half-finished</td><td>Fix the design: imports one way only</td></tr>
+    <tr><td>APIRouter</td><td>A group of routes; live only once included</td><td><code>APIRouter(prefix="/v1/orders", tags=["orders"])</code></td></tr>
+    <tr><td>include_router</td><td>Put the router's routes into the app</td><td><code>app.include_router(orders.router)</code></td></tr>
+    <tr><td>Collection path</td><td><code>"/"</code> under a prefix gives a 307</td><td><code>@router.post("")</code></td></tr>
+    <tr><td>Layers</td><td>Router → Service → Repository, never backwards</td><td>Services never import FastAPI</td></tr>
+    <tr><td>Business exception</td><td>Names a broken rule, no HTTP</td><td><code>raise OrderConflict("...")</code></td></tr>
+    <tr><td>Error handlers</td><td>One place turns business exceptions into HTTP</td><td><code>register_error_handlers(app)</code></td></tr>
+    <tr><td>Depends</td><td>Declare it; FastAPI builds it, every request</td><td><code>service: OrderService = Depends(get_order_service)</code></td></tr>
+    <tr><td>Annotated alias</td><td>Write the dependency once</td><td><code>OrderServiceDep = Annotated[OrderService, Depends(...)]</code></td></tr>
+    <tr><td>Data holder</td><td>Exactly one, until Class 5</td><td><code>_order_repository = OrderRepository()</code> at module level</td></tr>
+    <tr><td>yield dependency</td><td>Open, hand over, clean up in <code>finally</code></td><td><code>try: yield session</code> / <code>finally: close</code></td></tr>
+    <tr><td>Settings</td><td>Env vars → checked Pydantic model, read once</td><td><code>class Settings(BaseSettings)</code> + <code>@lru_cache</code></td></tr>
+    <tr><td>Secrets</td><td>Hidden when printed; no default in code</td><td><code>shipfast_api_key: SecretStr</code></td></tr>
+    <tr><td>.env files</td><td>Real values on your laptop / fake values committed</td><td><code>.env</code> in <code>.gitignore</code>, <code>.env.example</code> in Git</td></tr>
+    <tr><td>Run it</td><td>Laptop / production</td><td><code>fastapi dev app/main.py</code> / <code>fastapi run app/main.py</code></td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section id="loop">
+  <div class="kicker">10 · Close the loop</div>
+  <h2>Before you go</h2>
+  <p class="intro">Two minutes. Your answers stay in this browser only.</p>
+  <div class="panel">
+    <p><b>Rohan Gupta (Backend Engineer) says:</b> "This layering is great, but the Mega Sale is close. Let's keep everything in one <code>main.py</code> till the sale, and split it after."</p>
+    <p>Write the first question you'd ask him, and one thing that worries you about his idea.</p>
+    <textarea id="refl" aria-label="Your reflection"></textarea>
+    <div class="saved" id="saved"></div>
+    <details style="margin-top:10px"><summary>What an FDE might say</summary><div class="in"><p>First question: "How many people will change this code before the sale, and through how many entry points?" With Rohan's webhook, Sneha's ShipFast calls and the Alpenmarkt importer coming, the answer is "several". The worry: the busiest weeks are exactly when one file hurts most. Merge conflicts slow everyone down, and a rule copied into the webhook can drift from the website's copy right before the sale. Splitting after the sale also means a big risky change later, instead of a small safe one now, while every curl still proves nothing changed.</p></div></details>
+  </div>
+  <h3>Exit ticket</h3>
+  <ol>
+    <li>In your own words: why does <code>orders.py</code> importing <code>app</code> from <code>main.py</code> fail, when <code>main.py</code> imports <code>orders</code> at the top?</li>
+    <li>Why must <code>_order_repository</code> be created once, while a database connection in Class 5 will be created per request?</li>
+    <li>Name two things that happen when <code>SHIPFAST_API_KEY</code> is missing on a server, and why that's better than <code>os.getenv</code>.</li>
+  </ol>
+</section>
+
+<div class="next">
+  <div class="kicker">Next up · Class 4</div>
+  <h2>When one slow call holds everyone up</h2>
+  <p style="margin-top:12px">Sneha (Backend Engineer) says a ShipFast call sometimes takes 4 seconds. ASGI <i>allows</i> our app to pause while it waits, but our code doesn't pause yet. Next class we write <code>async</code> and <code>await</code>, so other customers go ahead while one request waits. And Farhan Khan (Head of Customer Experience) asks why the <code>request_id</code> in our errors never appears in our logs: we fix that with middleware, code that runs on every request. Keep today's code. This is the starting point:</p>
+  <div class="codeblock"><pre>meridian-v2/
+  .env  .env.example  .gitignore
+  app/
+    main.py  config.py  dependencies.py  errors.py  exceptions.py
+    routers/       orders.py  health.py
+    schemas/       orders.py
+    services/      orders.py
+    repositories/  orders.py  products.py</pre><button class="copy">Copy</button></div>
+</div>
+
+<footer>FDE Module 3 · Class 3 post-read · Built to Grow</footer>
+</div>
+
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  /* chapter bar + progress */
+  var links=$$('#chap a'),secs=links.map(function(a){return $(a.getAttribute('href'))});
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    $('#prog').style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+    if(cur>-1){var a=links[cur],bar=$('#chap');if(a.offsetLeft<bar.scrollLeft||a.offsetLeft+a.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=a.offsetLeft-20}
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  /* hero */
+  var H=[["routers/orders.py","HTTP"],["services/orders.py","RULES"],["repositories/orders.py","DATA"],["schemas/orders.py","FORMS"],["errors.py","→ HTTP"],["dependencies.py","WIRING"],["config.py","SETTINGS"]];
+  var sl=$('#slip');
+  H.forEach(function(h){sl.appendChild(el('div','r','<span>'+h[0]+'</span><span class="st">'+h[1]+'</span>'))});
+  var timers=[];
+  function replay(){timers.forEach(clearTimeout);timers=[];var rs=$$('.r',sl);rs.forEach(function(r){r.classList.remove('on')});
+    rs.forEach(function(r,i){timers.push(setTimeout(function(){r.classList.add('on')},400+i*420))})}
+  $('#replay').addEventListener('click',replay);replay();
+
+  /* copy */
+  function bindCopy(root){$$('.copy',root).forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)},function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })})}
+  bindCopy(document);
+
+  /* choice widget */
+  function choice(host,q,opts,right,why,wrongWhy,onAns){
+    var d=el('div','q');d.innerHTML='<p class="qt">'+q+'</p><div class="opts"></div><div class="fb"></div>';
+    opts.forEach(function(o,i){var b=el('button','opt',o);b.addEventListener('click',function(){
+      $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+      var fb=$('.fb',d);
+      if(i===right){b.classList.add('right');fb.className='fb good';fb.innerHTML=why}
+      else{b.classList.add('wrong');fb.className='fb bad';fb.innerHTML=(wrongWhy&&wrongWhy[i])||'Not quite. Try another.'}
+      if(onAns)onAns(i===right);
+    });$('.opts',d).appendChild(b)});
+    host.appendChild(d);return d;
+  }
+
+  /* FDE picks */
+  var P=$('#picks');
+  [["Meera Iyer (CFO): “From next week, orders above ₹50,000 need a manager’s review before they ship. It must apply to the website, Cartwave and the Alpenmarkt CSV files.”",
+    ["Put it in <code>OrderService.create</code>, which every channel calls","Add the check to each endpoint and to the CSV importer separately","Add a field validator to <code>OrderCreate</code> that looks at the total"],0,
+    "Yes. It’s a business rule, and every entry point goes through the service. Written once, it can’t drift.",
+    {1:"Three copies of one rule. The day someone changes the limit, one copy gets missed.",2:"The schema can’t know the total: prices come from our catalog, inside the service."}],
+   ["Sneha Pillai (Backend Engineer): “Our ShipFast client keeps one open connection pool for the whole app. Should <code>get_shipfast_client</code> create a new client inside the function, for every request?”",
+    ["Yes, a fresh client per request is always the safest choice","No: create it once at module level and return it","Yes, but only for POST requests, which change data"],1,
+    "Right. A pool is meant to be shared and reused, like our one order store. Remember: dependency functions run on every request, so anything created inside them is new every time.",
+    {0:"“Always” is the trap. Per request is right for things like a database session, not for an object meant to be shared.",2:"The HTTP method doesn’t change how often the dependency function runs: it’s every request."}],
+   ["Vikram Shetty (CTO): “Staging is live. Can we just email the production ShipFast key to the DevOps team, so they can paste it into the server?”",
+    ["Yes, email is fine as long as the key is in <code>.env</code>, not in the code","Put it in the server’s environment or secret manager","Commit it to a private repository so only the team can see it"],1,
+    "Yes. Keys go to servers through the platform, where access is controlled and recorded, not through inboxes or Git. And if a key was ever exposed, rotate it.",
+    {0:"An emailed key sits in inboxes forever, with no record of who copied it.",2:"Private today, cloned to many laptops tomorrow, and in the Git history forever."}]
+  ].forEach(function(p){
+    var d=el('div','pick');d.innerHTML='<blockquote>'+p[0]+'</blockquote>';P.appendChild(d);
+    var c=choice(d,'Your call?',p[1],p[2],p[3],p[4]);c.style.border='0';c.style.padding='0';c.style.margin='0';
+  });
+
+  /* stepper */
+  var S=[
+    ["A patient walks in with a form","Cartwave sends <code>POST /v1/orders</code>: 2 × SNK-WHT-42","The caller could be anyone: Cartwave, the website, curl."],
+    ["The hospital gate lets them in","<b>uvicorn</b> reads the HTTP request and hands it to the app through ASGI","Same as Class 2. Nothing changed below our code."],
+    ["The directory board points to the right department","<b>main.py</b>: the orders router was included. Prefix <code>/v1/orders</code> + path <code>\"\"</code> → <code>create_order</code>","A router no one included would never be found here: 404."],
+    ["The form is checked, and the right staff are arranged","<b>schemas/orders.py</b>: Pydantic checks <code>OrderCreate</code>. <b>dependencies.py</b>: Depends builds the repositories and the <code>OrderService</code>","A bad body stops here with 422. Our code never runs."],
+    ["Reception hands the case to the doctor","<b>routers/orders.py</b>: <code>return service.create(order)</code>","The router knows HTTP. Not one business rule lives here."],
+    ["The doctor applies the rules","<b>services/orders.py</b>: price from <code>ProductRepository</code> = 4999, total = 9998","Prices come from our catalog, never from the caller."],
+    ["The records room files it","<b>repositories/orders.py</b>: <code>add()</code> saves it as order 104223","The only file that knows orders live in a dict. Class 5 changes only this."],
+    ["Reception gives back only the discharge slip","<code>response_model=OrderOut</code> drops <code>fraud_score</code> and <code>internal_note</code>. <b>201</b>","Same reply as Class 2, field for field."],
+    ["Now an unknown medicine: the doctor says no, in medical terms","SKU <code>XXX</code>: the service raises <code>UnknownSku(\"XXX\")</code>, no status code","The service doesn’t speak HTTP. It names the broken rule."],
+    ["The front office turns it into a formal letter","<b>errors.py</b>: the <code>UnknownSku</code> handler returns <b>422</b> <code>UNPROCESSABLE</code>, \"Unknown SKU: XXX\"","One place translates every business exception into our one error format."]
+  ];
+  var sh=$('#steps'),si=0;
+  S.forEach(function(s){var r=el('div','rowx');r.innerHTML='<div class="cell">'+s[0]+'</div><div class="eq">=</div><div class="cell">'+s[1]+'</div>';sh.appendChild(r)});
+  function paintS(){$$('.rowx',sh).forEach(function(r,i){r.classList.toggle('on',i===si);r.classList.toggle('past',i<si)});$('#stepcap').innerHTML=S[si][2];$('#scount').textContent='Step '+(si+1)+' of '+S.length;$('#sback').disabled=si===0;$('#snext').textContent=si===S.length-1?'Start over':'Next step'}
+  $('#snext').addEventListener('click',function(){si=si===S.length-1?0:si+1;paintS()});
+  $('#sback').addEventListener('click',function(){if(si>0){si--;paintS()}});paintS();
+
+  /* notebook */
+  var T=[["Modules, packages, imports", "<p>A <b>module</b> is one <code>.py</code> file. A <b>package</b> is a folder of modules with an <code>__init__.py</code> file inside (it can be empty). An <b>import</b> uses code from another module.</p><pre>import orders            -&gt; use it as orders.router\nfrom orders import router -&gt; use router directly\napp/routers/orders.py    -&gt; imported as app.routers.orders</pre><p>When Python imports a module for the first time, it runs the whole file from top to bottom, and remembers it. A second import of the same module doesn't run it again.</p>", "One file = one module. A folder with __init__.py = a package."], ["Circular imports", "<p>If <code>main.py</code> imports <code>orders.py</code> and <code>orders.py</code> imports <code>main.py</code>, Python pauses <code>main.py</code> at its import line to run <code>orders.py</code>. When <code>orders.py</code> asks for <code>app</code>, <code>main.py</code> is still half-finished: <code>app = FastAPI()</code> hasn't run yet.</p><pre>ImportError: cannot import name 'app' from partially initialized module 'main'\n(most likely due to a circular import)</pre><p>Moving the import below <code>app = FastAPI()</code> runs, but only by luck. The real fix is to break the circle: <code>orders.py</code> shouldn't need <code>main.py</code> at all.</p>", "Imports go one way only. If two files need each other, the design is wrong, not the import order."], ["APIRouter, prefix, tags", "<p>An <code>APIRouter</code> is a group of path operations, a mini app for one area. Its routes go live only when the app includes it.</p><pre>router = APIRouter(prefix=\"/v1/orders\", tags=[\"orders\"])\n\n@router.get(\"/{order_id}\")       # full path: /v1/orders/{order_id}\ndef get_order(order_id: int): ...\n\n# main.py\napp.include_router(orders.router)</pre><p><b>prefix</b> is added to every route in the router. <b>tags</b> group the routes under one heading on <code>/docs</code>. Forget <code>include_router</code> and every route in that router answers 404.</p>", "A router is a department's own list. include_router puts it on the main board."], ["The trailing-slash 307", "<p>With <code>prefix=\"/v1/orders\"</code>, writing <code>@router.post(\"/\")</code> makes the real path <code>/v1/orders/</code>, with a slash at the end. A POST to <code>/v1/orders</code> doesn't match, so FastAPI replies:</p><pre>HTTP/1.1 307 Temporary Redirect\nlocation: http://127.0.0.1:8000/v1/orders/</pre><p>307 means \"send the same request again to the URL in <code>location</code>\". Nothing was created. Some callers follow it, many don't. Write the collection path as an empty string: <code>@router.post(\"\")</code>.</p>", "Collection path under a prefix: \"\", never \"/\"."], ["Layers: router, service, repository", "<pre>Router      (routers/)       HTTP only: paths, methods, status codes\nService     (services/)      Meridian's rules. No FastAPI, no HTTP\nRepository  (repositories/)  save, find, delete. Knows where data lives\nSchemas     (schemas/)       the Pydantic models: shape of data in and out\n\nRouter -&gt; Service -&gt; Repository. Never backwards.</pre><p>In the hospital: reception, doctor, records room, and the standard forms. Each part has one job, so each has one reason to change. Rohan's (Backend Engineer) Cartwave webhook and the Alpenmarkt CSV importer call the <i>same</i> <code>OrderService</code>, so a rule is written once. In Class 5, only <code>repositories/</code> changes.</p>", "One job per layer. Business rules live in the service."], ["Business exceptions and errors.py", "<p>The service raises exceptions that name a broken business rule, with no HTTP inside:</p><pre># exceptions.py\nclass OrderConflict(Exception):\n    def __init__(self, message: str):\n        self.message = message\n\n# services/orders.py\nraise OrderConflict(\"Order already shipped; cannot cancel\")</pre><p><code>errors.py</code> is the one place that turns them into HTTP: <code>register_error_handlers(app)</code> maps <code>OrderNotFound</code> to 404, <code>OrderConflict</code> to 409, <code>UnknownSku</code> to 422, all in our <code>{\"error\": ...}</code> format. If the service raised <code>HTTPException(409)</code> instead, the CSV importer, which has no HTTP at all, would get a status code it can't use.</p>", "Services raise business exceptions. errors.py translates them into HTTP."], ["Refactoring", "<p><b>Refactoring</b> means changing the structure of code without changing what it does. The proof is simple: the same requests get the same responses, before and after.</p><pre>POST /v1/orders  2 x SNK-WHT-42  -&gt; 201, total 9998, no fraud_score\nPOST /v1/orders  SKU XXX          -&gt; 422 UNPROCESSABLE \"Unknown SKU: XXX\"</pre><p>We went from 180 lines in 1 file to about 270 lines in 14 files. More lines, but two engineers can now work without editing the same file, and nothing is copied.</p>", "New shape, same behaviour. Prove it with the same curls."], ["Depends and sub-dependencies", "<p>A <b>dependency</b> is something code needs. With <b>dependency injection</b>, an endpoint only declares what it needs; FastAPI creates it and passes it in.</p><pre>def get_order_service(\n    orders: OrderRepository = Depends(get_order_repository),\n    products: ProductRepository = Depends(get_product_repository),\n) -&gt; OrderService:\n    return OrderService(orders, products)\n\n@router.get(\"/{order_id}\")\ndef get_order(order_id: int, service: OrderService = Depends(get_order_service)): ...</pre><p><code>get_order_service</code> has its own dependencies: <b>sub-dependencies</b>. FastAPI builds the whole tree, bottom up, for every request. Endpoints never build their own objects, so tests in Class 8 can swap any of them.</p>", "Endpoints declare. FastAPI builds and hands it over."], ["Annotated aliases", "<p><code>Annotated</code>, from the <code>typing</code> module, attaches extra information to a type. Python ignores it; FastAPI reads it.</p><pre>OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]\n\ndef cancel_order(order_id: int, service: OrderServiceDep): ...</pre><p>Same meaning as <code>= Depends(...)</code>, written once. <code>ExistingOrder</code> does \"load the order or 404\" for the read-only routes (get one order, get its items). Routes that change an order keep <code>OrderServiceDep</code>, because the service loads and checks the order itself.</p>", "Annotated = a nickname for \"this type, from this dependency\"."], ["Dependencies run on every request", "<p>Dependency functions run again for every request. If <code>get_order_repository</code> returns <code>OrderRepository()</code>, every request gets a new, empty store:</p><pre>POST /v1/orders        -&gt; 201  order_id 104223\nPOST /v1/orders        -&gt; 201  order_id 104223   (same ID again)\nGET  /v1/orders/104223 -&gt; 404  ORDER_NOT_FOUND</pre><p>Fresh per request is right for things like Class 5's database connection. The object that holds the data must be exactly one, so today it's created once, at the top of <code>dependencies.py</code>. Within <i>one</i> request, FastAPI calls each dependency only once and shares the result: <b>dependency caching</b>.</p>", "Per request: good for connections. Bad for the thing that holds data."], ["yield dependencies and finally", "<p>A function with <code>yield</code> in it is a <b>generator</b>: it can pause in the middle. As a dependency, code before <code>yield</code> runs before the endpoint, the yielded value goes to the endpoint, and code after <code>yield</code> runs after it.</p><pre>def get_shipfast_session():\n    session = open_session()\n    try:\n        yield session\n    finally:\n        session.close()      # runs on success AND on error</pre><p>If the endpoint raises, FastAPI throws that exception back into the generator at the <code>yield</code> line, so code after <code>yield</code> is skipped unless it's in <code>finally</code>.</p><p>Timing, tested on FastAPI 0.165: when the endpoint succeeds, the response is sent first and the cleanup runs after it. When the endpoint raises, the cleanup runs first, then the error response is sent.</p>", "Open before yield. Clean up in finally."], ["Settings with BaseSettings", "<p>Environment variables are always text, and <code>os.getenv</code> quietly returns <code>None</code> for a missing or misspelt name. <code>pydantic-settings</code> gives settings the same checks as a request body:</p><pre>class Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\", extra=\"ignore\")\n\n    app_env: Literal[\"dev\", \"staging\", \"production\"] = \"dev\"\n    shipfast_base_url: str            # no default: required\n    shipfast_api_key: SecretStr       # required, and hidden when printed\n\n@lru_cache\ndef get_settings() -&gt; Settings:\n    return Settings()</pre><p>Field <code>shipfast_api_key</code> reads the variable <code>SHIPFAST_API_KEY</code> (capital or small letters don't matter). A real environment variable beats the value in <code>.env</code>. <code>@lru_cache</code> remembers the result, so settings are read once; changing <code>.env</code> needs a restart.</p>", "Settings are a Pydantic model whose input is the environment."], [".env, .gitignore, .env.example", "<pre>.env          real values, YOUR laptop only, never committed (listed in .gitignore)\n.env.example  same names, fake values, committed: the checklist for teammates\nstaging/prod  no .env file: the platform sets real environment variables\n              (Class 13: Docker and cloud secret managers)</pre><p>Once a key is pushed to Git, it stays in the history, even if you delete the line later. The only real fix then is to <b>rotate</b> it: get a new key from the partner and cancel the old one.</p>", "Code goes in Git. Settings come from outside."], ["SecretStr and fail fast", "<pre>&gt;&gt;&gt; print(settings.shipfast_api_key)\n**********\n&gt;&gt;&gt; settings.shipfast_api_key.get_secret_value()\n'sf_test_9f2c71ab'</pre><p><code>SecretStr</code> shows stars in prints, logs and JSON. You must deliberately call <code>.get_secret_value()</code>, only at the line that calls ShipFast.</p><p>A required setting with no value stops the app at startup, naming every missing field. That's <b>fail fast</b>: the deploy engineer sees it in the first second, not a customer at 2 a.m.</p>", "Hide secrets by default. Fail at startup, not at the first real call."], ["fastapi dev vs fastapi run", "<pre>fastapi dev app/main.py   laptop: auto-reload when a .py file changes\nfastapi run app/main.py   production: no reload, listens on all network addresses</pre><p>In production, <code>main.py</code> sets <code>docs_url</code>, <code>redoc_url</code> and <code>openapi_url</code> to <code>None</code>, so <code>/docs</code> answers 404 in our error format. The startup banner may still print a docs link; the page itself is off.</p>", "Same code, different command and settings per environment."]];
+  var tp=$('#topics'),tv=$('#topic');
+  T.forEach(function(t,i){var b=el('button',null,t[0]);b.setAttribute('role','tab');b.addEventListener('click',function(){show(i)});tp.appendChild(b)});
+  function show(i){$$('button',tp).forEach(function(b,k){b.setAttribute('aria-selected',k===i)});tv.innerHTML='<h3>'+T[i][0]+'</h3>'+T[i][1]+'<div class="take"><b>Takeaway:</b> '+esc(T[i][2])+'</div>'}
+  show(0);
+
+  /* lab 1: circular imports */
+  var CV={
+    a:{label:"orders imports app · import at top",
+       main:'from fastapi import FastAPI\nimport orders          # so the routes get registered\n\napp = FastAPI()',
+       ord:'from main import app\n\n@app.get("/v1/orders")\ndef list_orders():\n    return []',
+       trace:[['dim','Python starts main.py (line 1)'],['dim','main.py line 2: import orders → pause main.py, run orders.py'],['dim','orders.py line 1: from main import app'],['dim','main is already started, so Python looks inside it: half-finished, no app yet'],['er',"ImportError: cannot import name 'app' from partially initialized module 'main'\n(most likely due to a circular import)"]],
+       fb:'The circle: main needs orders, orders needs main. Whoever runs first is half-finished.'},
+    b:{label:"orders imports app · import below app",
+       main:'from fastapi import FastAPI\n\napp = FastAPI()\nimport orders          # moved below app = FastAPI()',
+       ord:'from main import app\n\n@app.get("/v1/orders")\ndef list_orders():\n    return []',
+       trace:[['dim','Python starts main.py; app = FastAPI() runs first'],['dim','import orders → run orders.py'],['dim','from main import app: app already exists'],['ok','INFO:     Application startup complete.\nGET /v1/orders  ->  200  []'],['wa','It works, but only because of line order. The day an editor or teammate moves imports to the top, it breaks again.']],
+       fb:'Runs by luck. The circle is still there.'},
+    c:{label:"APIRouter · include_router",
+       main:'from fastapi import FastAPI\n\nimport orders\n\napp = FastAPI()\napp.include_router(orders.router)',
+       ord:'from fastapi import APIRouter\n\nrouter = APIRouter(prefix="/v1/orders", tags=["orders"])\n\n@router.get("")\ndef list_orders():\n    return []',
+       trace:[['dim','Python starts main.py; import orders → run orders.py'],['dim','orders.py imports only from fastapi, so it finishes completely'],['dim','back in main.py: app = FastAPI(), then include_router puts the routes in the app'],['ok','INFO:     Application startup complete.\nGET /v1/orders  ->  200  []']],
+       fb:'No circle: main → orders → fastapi, one way only.'},
+    d:{label:"APIRouter · forgot include_router",
+       main:'from fastapi import FastAPI\n\nimport orders\n\napp = FastAPI()',
+       ord:'from fastapi import APIRouter\n\nrouter = APIRouter(prefix="/v1/orders", tags=["orders"])\n\n@router.get("")\ndef list_orders():\n    return []',
+       trace:[['dim','orders.py runs and creates its router'],['dim','main.py creates the app, but never includes the router'],['ok','INFO:     Application startup complete.'],['er','GET /v1/orders  ->  404  {"detail":"Not Found"}']],
+       fb:'The server starts fine, which makes this one sneaky. Importing a file creates the router; only include_router makes its routes live.'}
+  };
+  var cvh=$('#cv'),ck='a';
+  Object.keys(CV).forEach(function(k){var b=el('button',null,CV[k].label);b.setAttribute('aria-pressed',k===ck);b.addEventListener('click',function(){ck=k;$$('button',cvh).forEach(function(x){x.setAttribute('aria-pressed',x===b)});paintC();$('#ctrace').innerHTML='<span class="dim">Predict first: works, ImportError, or 404? Then press Run.</span>'});cvh.appendChild(b)});
+  function paintC(){$('#cmain').textContent=CV[ck].main;$('#cord').textContent=CV[ck].ord}
+  paintC();
+  $('#crun').addEventListener('click',function(){var c=CV[ck];$('#ctrace').innerHTML=c.trace.map(function(t){return '<span class="'+t[0]+'">'+esc(t[1])+'</span>'}).join('\n')+'\n\n<span class="dim">'+esc(c.fb)+'</span>'});
+
+  /* lab 2: stores */
+  var rv='one',stores=[],shared=null,log=[],sn=0;
+  function newStore(name){return {name:name,orders:{},next:104223,gone:false}}
+  function reset(){sn=0;stores=[];shared=newStore('the one store (made at startup)');if(rv==='one')stores.push(shared);log=[];paintStores()}
+  function getRepo(label){if(rv==='one')return shared;stores.forEach(function(s){s.gone=true});sn++;var s=newStore('new store #'+sn+' · '+label);stores.push(s);if(stores.length>3)stores.shift();return s}
+  function paintStores(){var h=$('#stores');h.innerHTML='';stores.forEach(function(s,i){var d=el('div','store'+(s.gone?' gone':'')+(i===stores.length-1&&log.length?' hit':''));
+      var ids=Object.keys(s.orders);d.innerHTML='<b>'+esc(s.name)+'</b>'+(ids.length?ids.map(function(k){return k+' · asha@mail.in · 9998'}).join('<br>'):'(empty)')+'<br><span style="color:var(--muted)">next ID: '+s.next+'</span>';h.appendChild(d)});
+    $('#strace').innerHTML=log.length?log.join('\n'):'<span class="dim">Send a request.</span>'}
+  function say(t,cls){log.push('<span class="'+cls+'">'+esc(t)+'</span>');if(log.length>8)log.shift()}
+  $('#spost').addEventListener('click',function(){var r=getRepo('POST');var id=r.next++;r.orders[id]=1;say('POST /v1/orders        -> 201  order_id '+id,'ok');paintStores()});
+  $('#sget').addEventListener('click',function(){var r=getRepo('GET');if(r.orders[104223])say('GET  /v1/orders/104223 -> 200  found','ok');else say('GET  /v1/orders/104223 -> 404  {"error":{"code":"ORDER_NOT_FOUND",...}}','er');paintStores()});
+  $('#slist').addEventListener('click',function(){var r=getRepo('GET list');var n=Object.keys(r.orders).length;say('GET  /v1/orders        -> 200  '+(n?n+' order'+(n===1?'':'s'):'[]  (no orders)'),n?'ok':'wa');paintStores()});
+  $('#sreset').addEventListener('click',function(){reset();say('(server restarted: memory is wiped, the one store is new and empty)','dim');paintStores()});
+  $$('[data-rv]').forEach(function(b){b.addEventListener('click',function(){rv=b.dataset.rv;$$('[data-rv]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});reset()})});
+  reset();
+
+  /* lab 3: settings */
+  var RES={"||yes": "OK|dev|**********", "||no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'shipfast_base_url': 'ht...ndbox.shipfast.example'}, input_type=dict]", "|dev|yes": "OK|dev|**********", "|dev|no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'dev', 'shipf...ndbox.shipfast.example'}, input_type=dict]", "|production|yes": "OK|production|**********", "|production|no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'production',...ndbox.shipfast.example'}, input_type=dict]", "staging||yes": "OK|staging|**********", "staging||no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'shipfast_base_url': 'ht...', 'app_env': 'staging'}, input_type=dict]", "staging|dev|yes": "OK|staging|**********", "staging|dev|no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'staging', 's...ndbox.shipfast.example'}, input_type=dict]", "staging|production|yes": "OK|staging|**********", "staging|production|no": "ERR|1 validation error for Settings\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'staging', 's...ndbox.shipfast.example'}, input_type=dict]", "prod||yes": "ERR|1 validation error for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]", "prod||no": "ERR|2 validation errors for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]\nshipfast_api_key\n  Field required [type=missing, input_value={'shipfast_base_url': 'ht...ple', 'app_env': 'prod'}, input_type=dict]", "prod|dev|yes": "ERR|1 validation error for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]", "prod|dev|no": "ERR|2 validation errors for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'prod', 'ship...ndbox.shipfast.example'}, input_type=dict]", "prod|production|yes": "ERR|1 validation error for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]", "prod|production|no": "ERR|2 validation errors for Settings\napp_env\n  Input should be 'dev', 'staging' or 'production' [type=literal_error, input_value='prod', input_type=str]\nshipfast_api_key\n  Field required [type=missing, input_value={'app_env': 'prod', 'ship...ndbox.shipfast.example'}, input_type=dict]"};
+  var ev={e1:'',e2:'',e3:'yes'};
+  ['e1','e2','e3'].forEach(function(id){$$('#'+id+' button').forEach(function(b){b.addEventListener('click',function(){ev[id]=b.dataset.v;$$('#'+id+' button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});paintE()})})});
+  function paintE(){
+    var lines=[];if(ev.e2)lines.push('APP_ENV='+ev.e2);lines.push('SHIPFAST_BASE_URL=https://sandbox.shipfast.example');if(ev.e3==='yes')lines.push('SHIPFAST_API_KEY=sf_test_9f2c71ab');
+    $('#envfile').textContent=lines.join('\n');
+    var r=RES[ev.e1+'|'+ev.e2+'|'+ev.e3],fb=$('#efb');
+    var pre=(ev.e1?'$ APP_ENV='+ev.e1+' fastapi dev app/main.py':'$ fastapi dev app/main.py')+'\n';
+    if(r.indexOf('OK|')===0){var p=r.split('|');
+      $('#etrace').innerHTML='<span class="dim">'+esc(pre)+'</span><span class="ok">Settings loaded. app_env = '+esc(p[1])+'</span>\n<span class="dim">&gt;&gt;&gt; print(settings.shipfast_api_key)</span>\n'+esc(p[2])+'\n<span class="ok">INFO:     Application startup complete.</span>';
+      var src=ev.e1?'the real environment variable (it beats .env)':(ev.e2?'the .env file':'the default in the Settings class');
+      fb.className='fb good';fb.textContent='app_env came from '+src+'.'}
+    else{$('#etrace').innerHTML='<span class="dim">'+esc(pre)+'</span><span class="er">'+esc(r.slice(4))+'</span>\n<span class="dim">(the app never starts)</span>';
+      fb.className='fb bad';fb.textContent='Fail fast: the app refuses to start and names every problem.'+(ev.e1==='prod'&&ev.e2==='production'?' The real variable wins, even when .env has a valid value.':'')}
+  }
+  paintE();
+
+  /* fixes */
+  var F=[["The POST that creates nothing", "@router.post(\"/\", response_model=OrderOut, status_code=201)\ndef create_order(order: OrderCreate, service: OrderServiceDep):\n    return service.create(order)", "With prefix /v1/orders, POST /v1/orders replies 307 Temporary Redirect, and no order is created.", "@router.post(\"\", response_model=OrderOut, status_code=201)\ndef create_order(order: OrderCreate, service: OrderServiceDep):\n    return service.create(order)", "Under a prefix, the collection path is \"\". \"/\" makes the real path /v1/orders/ with a slash."], ["HTTP inside the service", "from fastapi import HTTPException\n\nclass OrderService:\n    def cancel(self, order_id: int) -> dict:\n        order = self.get(order_id)\n        if order[\"status\"] == \"shipped\":\n            raise HTTPException(status_code=409, detail=\"Already shipped\")", "Works over HTTP. But the Alpenmarkt CSV importer, which has no HTTP, now has to understand status codes.", "from app.exceptions import OrderConflict\n\nclass OrderService:\n    def cancel(self, order_id: int) -> dict:\n        order = self.get(order_id)\n        if order[\"status\"] == \"shipped\":\n            raise OrderConflict(\"Order already shipped; cannot cancel\")", "The service raises a business exception. errors.py turns OrderConflict into 409 for HTTP callers."], ["The store that forgets", "def get_order_repository() -> OrderRepository:\n    return OrderRepository()", "Two POSTs both get order_id 104223, and GET /v1/orders/104223 returns 404.", "_order_repository = OrderRepository()       # ONE store for the whole app (until Class 5)\n\n\ndef get_order_repository() -> OrderRepository:\n    return _order_repository", "Dependency functions run on every request. The object that holds the data must be created once."], ["The session that never closes", "def get_shipfast_session():\n    session = {\"open\": True}\n    yield session\n    print(\"close ShipFast session\")", "When the endpoint raises an error, \"close ShipFast session\" never prints. Connections pile up.", "def get_shipfast_session():\n    session = {\"open\": True}\n    try:\n        yield session\n    finally:\n        print(\"close ShipFast session\")", "The endpoint's exception is thrown back in at the yield line. finally runs either way."], ["The helpful default", "class Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\", extra=\"ignore\")\n\n    shipfast_api_key: str = \"sf_live_7d01c2e9\"   # so it works out of the box", "Works everywhere with no setup. And the live key is now in Git, printed in every log of settings.", "class Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\", extra=\"ignore\")\n\n    shipfast_api_key: SecretStr   # no default: must come from outside, hidden when printed", "Secrets never get defaults in code. No default makes it required (fail fast); SecretStr hides it."]];
+  var fx=$('#fixes');
+  F.forEach(function(f,i){var d=el('div','fixc');
+    d.innerHTML='<h4>'+(i+1)+'. '+esc(f[0])+'</h4><pre>'+esc(f[1])+'</pre><div class="sym"><b>Symptom:</b> '+esc(f[2])+'</div><button class="btn ghost">Reveal the fix</button><div class="ans"><div class="codeblock"><pre>'+esc(f[3])+'</pre><button class="copy">Copy</button></div><p class="small">'+esc(f[4])+'</p></div>';
+    $('.btn',d).addEventListener('click',function(){var a=$('.ans',d);a.classList.toggle('show');this.textContent=a.classList.contains('show')?'Hide the fix':'Reveal the fix'});
+    fx.appendChild(d);bindCopy(d)});
+
+  /* quiz */
+  var Q=[
+    ["<code>orders.py</code> starts with <code>from main import app</code>, and <code>main.py</code> has <code>import orders</code> on line 2, above <code>app = FastAPI()</code>. You run <code>fastapi dev main.py</code>. What happens?",["The app starts, and the orders routes work","ImportError: a partially initialized module","The app starts, but every orders route returns 404"],1,"Python pauses main.py at line 2 to run orders.py, which asks for app before it exists."],
+    ["A router has <code>prefix=\"/v1/customers\"</code> and is imported in <code>main.py</code>, but <code>app.include_router</code> is never called. <code>GET /v1/customers/5</code> returns?",["404 Not Found","500, because the router object is never used","200, since main.py imports the router file"],0,"A router isn't an app. Its routes go live only when the app includes it."],
+    ["Why should <code>OrderService.cancel</code> raise <code>OrderConflict</code> instead of <code>HTTPException(409)</code>?",["HTTPException is slower to raise than other exceptions","FastAPI forbids raising HTTPException outside a router","Non-HTTP callers like the CSV importer use it too"],2,"The service serves every channel. errors.py turns OrderConflict into 409 for HTTP callers only."],
+    ["<code>get_cart_repository()</code> returns <code>CartRepository()</code>, and carts are kept in a dict inside that object. A customer adds an item (201), then calls <code>GET /v1/cart</code>. They see?",["An empty cart","Their item","An error, because two repositories now exist"],0,"Dependency functions run on every request, so every request gets a new, empty repository."],
+    ["A <code>yield</code> dependency closes its connection on the line after <code>yield</code>, with no <code>try</code>/<code>finally</code>. The endpoint raises a 404. Does the connection close?",["Yes, FastAPI always runs the rest of the generator","Yes, but only after the 404 response has been sent","No: the exception lands at yield, skipping it"],2,"The endpoint's exception is thrown in at the yield line. Only finally runs no matter what."],
+    ["<code>.env</code> has <code>APP_ENV=dev</code>, and the server also has a real environment variable <code>APP_ENV=staging</code>. What does <code>settings.app_env</code> hold?",["dev","staging","A validation error, because the two values disagree"],1,"A real environment variable beats the value in .env. That's how servers override laptop defaults."]
+  ];
+  var got={},qz=$('#quiz');
+  Q.forEach(function(q,qi){choice(qz,(qi+1)+'. '+q[0],q[1],q[2],'<b>Correct.</b> '+q[3],null,function(ok){got[qi]=ok;var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length})});
+
+  /* reflection */
+  var K='fde-m3-c3-postread-refl',ta=$('#refl');
+  try{ta.value=localStorage.getItem(K)||''}catch(e){}
+  var t;ta.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){try{localStorage.setItem(K,ta.value);$('#saved').textContent='Saved in this browser'}catch(e){$('#saved').textContent='Couldn’t save here. Copy your answer somewhere safe.'}},400)});
+})();
+</script>
+</body>
+</html>
