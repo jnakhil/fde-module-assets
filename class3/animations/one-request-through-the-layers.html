@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One request through every layer</title>
+<meta name="claude:search" content="A POST /v1/orders request travels from the client through uvicorn, the app&#x27;s routing, schema checks and dependencies, the router, the service and the repositories, and the 201 response travels back. With an unknown SKU the service raises UnknownSku, which jumps up to FastAPI and the handler in errors.py returns 422. Use Next, Back or the arrow keys to move through the steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea per step
+   IDEA: a whiteboard diagram that builds itself while the instructor talks
+   PICTURE: Meridian's order flow, drawn box by box, with orders moving along the arrows
+   COLOUR and TYPE: ice and ink, one hot pink for orders; Space Grotesk labels, Inter text
+   LAYOUT: big stage on top, step caption and controls beneath, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--line2:light-dark(#7fa2ae,#6d95a4);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--soft:light-dark(#ffe3ee,#4a1a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 18px;color:var(--mut)}
+.stagebox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(6px,1.4vw,18px)}
+svg.stage{display:block;width:100%;height:auto}
+.fade{opacity:0;transition:opacity .55s ease}.fade.on{opacity:1}
+.dot{opacity:0}
+.box .b{fill:var(--card);stroke:var(--line);stroke-width:1.6;transition:stroke .3s,stroke-width .3s,fill .3s}
+.box.hl .b{stroke:var(--acc);stroke-width:3.2}
+.core .b{fill:var(--ink);stroke:var(--ink)}
+.core .lbl,.core .sub{fill:var(--bg)}
+.lbl{font:700 19px "Space Grotesk",sans-serif;fill:var(--ink)}
+.sub{font:14px Inter,sans-serif;fill:var(--mut)}
+.tag{font:600 13px Inter,sans-serif;fill:var(--teal)}
+.ln{stroke:var(--line2);stroke-width:2.2;fill:none}
+.ln.back{stroke:var(--teal);stroke-dasharray:6 6}
+.mk{fill:var(--line2)}.mkt{fill:var(--teal)}
+.colh{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.pulse.on .b{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:7;stroke:var(--acc)}}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:18px}
+#n{font-size:14px;color:var(--mut)}
+#t{font-size:clamp(22px,2.6vw,30px);margin:2px 0 6px}
+#d{margin:0;max-width:66ch;font-size:17px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+#dots button{width:28px;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+#dots button[aria-current=true]{background:var(--acc)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}.ctl{justify-content:flex-start}}
+</style>
+<div class="wrap">
+<style>
+.box.hl2 .b{stroke:var(--teal);stroke-width:3.2}
+.box.dim{opacity:.3;transition:opacity .4s}
+.box.hl3 .b{stroke:var(--acc);stroke-width:3.2}
+.box.bad .b{stroke:var(--acc);stroke-width:3.2;fill:var(--soft)}
+.fnc{font:600 15px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.mono{font:13.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.monos{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.num{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--mut)}
+.alarm{font:700 14px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.bad{font:700 18px "Space Grotesk",sans-serif;fill:var(--acc)}
+.okk{font:700 18px "Space Grotesk",sans-serif;fill:var(--teal)}
+.pk{fill:var(--acc)}
+.tl{fill:var(--teal)}
+.jump{stroke:var(--acc);stroke-width:3;fill:none}
+.hit{stroke:var(--teal);stroke-width:2.6;fill:none}
+.mkp{fill:var(--acc)}
+.ptr{fill:var(--soft);transition:transform .5s ease}
+.token{transition:transform .7s cubic-bezier(.45,0,.2,1)}
+.term{fill:light-dark(#0b2530,#021219);stroke:none}
+.tt{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:#d7eef5}
+.tt.r{fill:#ff7aa8}.tt.g{fill:#7fe0c4}
+.blk{stroke-width:1.6;rx:8}
+.blk.a{fill:light-dark(#d9f0f6,#0f4558);stroke:var(--teal)}
+.blk.p{fill:var(--soft);stroke:var(--acc)}
+.blk.n{fill:var(--card);stroke:var(--line2)}
+.bt{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.lane{font:600 12.5px Inter,sans-serif;fill:var(--mut)}
+.mono,.monos,.tt,.alarm,.num{white-space:pre}
+.axis{stroke:var(--line);stroke-width:1.4;stroke-dasharray:4 5}
+</style>
+<header>
+<h1>One request through every layer</h1>
+<p>Class 3 · The full picture. Press Next or the right arrow key to move one step at a time.</p>
+</header>
+
+<div class="stagebox">
+<svg class="stage" viewBox="0 0 1000 510" role="img" aria-label="A POST /v1/orders request travels from the client through uvicorn, the app&#x27;s routing, schema checks and dependencies, the router, the service and the repositories, and the 201 response travels back. With an unknown SKU the service raises UnknownSku, which jumps up to FastAPI and the handler in errors.py returns 422.">
+<defs>
+<marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkp" d="M0 0L10 5L0 10z"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkt" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+<pattern id="stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--card)"/><rect width="4" height="8" fill="var(--soft)"/></pattern>
+</defs>
+<g class="box" data-c="hl:0 hl3:7"><rect class="b" x="20" y="20" width="470" height="54" rx="12"/><text class="fnc" x="40" y="44">Client (curl / Cartwave)</text><text class="sub" x="40" y="64">sends the HTTP request</text></g>
+<path class="ln" d="M120 74 L120 84" />
+<g class="box" data-c="hl:1"><rect class="b" x="20" y="86" width="470" height="54" rx="12"/><text class="fnc" x="40" y="110">uvicorn</text><text class="sub" x="40" y="130">the server program: receives the bytes</text></g>
+<path class="ln" d="M120 140 L120 150" />
+<g class="box" data-c="hl:2 hl3:9"><rect class="b" x="20" y="152" width="470" height="54" rx="12"/><text class="fnc" x="40" y="176">main.py · app</text><text class="sub" x="40" y="196">routing: finds the route</text></g>
+<path class="ln" d="M120 206 L120 216" />
+<g class="box" data-c="hl:3"><rect class="b" x="20" y="218" width="470" height="54" rx="12"/><text class="fnc" x="40" y="242">schemas/ + dependencies.py</text><text class="sub" x="40" y="262">FastAPI prepares the arguments</text></g>
+<path class="ln" d="M120 272 L120 282" />
+<g class="box" data-c="hl:4 hl3:7"><rect class="b" x="20" y="284" width="470" height="54" rx="12"/><text class="fnc" x="40" y="308">routers/orders.py</text><text class="sub" x="40" y="328">HTTP only: create_order</text></g>
+<path class="ln" d="M120 338 L120 348" />
+<g class="box" data-c="hl:5 hl3:8"><rect class="b" x="20" y="350" width="470" height="54" rx="12"/><text class="fnc" x="40" y="374">services/orders.py</text><text class="sub" x="40" y="394">the rules: OrderService.create</text></g>
+<path class="ln" d="M120 404 L120 414" />
+<g class="box" data-c="hl:6"><rect class="b" x="20" y="416" width="470" height="54" rx="12"/><text class="fnc" x="40" y="440">repositories/</text><text class="sub" x="40" y="460">products.py · orders.py: the data</text></g>
+<g class="box" data-c="hl:9 dim:0-7"><rect class="b" x="540" y="152" width="440" height="54" rx="12"/><text class="fnc" x="560" y="176">errors.py</text><text class="sub" x="560" y="196">the handlers: business exception → HTTP error</text></g>
+<path class="jump fade" data-s="9" d="M492 368 C 520 368, 516 260, 516 220 C 516 196, 522 180, 536 180" marker-end="url(#mp)"/>
+<text class="sub" x="300" y="412"></text>
+<text class="colh" x="540" y="30">WHAT HAPPENS HERE</text>
+<text class="monos fade" data-s="0" x="540" y="56">POST /v1/orders</text>
+<text class="monos fade" data-s="0" x="540" y="75">&quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;,</text>
+<text class="monos fade" data-s="0" x="540" y="94">           &quot;quantity&quot;: 2}], ...</text>
+<text class="monos fade" data-s="1" x="540" y="56">Reads the raw HTTP request and hands</text>
+<text class="monos fade" data-s="1" x="540" y="75">it to our app through ASGI.</text>
+<text class="monos fade" data-s="2" x="540" y="56">prefix &quot;/v1/orders&quot; + path &quot;&quot;</text>
+<text class="monos fade" data-s="2" x="540" y="75">→ the orders router&#x27;s create_order</text>
+<text class="monos fade" data-s="3" x="540" y="56">order: OrderCreate → Pydantic checks it</text>
+<text class="monos fade" data-s="3" x="540" y="75">  (bad body → 422 VALIDATION_FAILED;</text>
+<text class="monos fade" data-s="3" x="540" y="94">   our code never runs)</text>
+<text class="monos fade" data-s="3" x="540" y="113">service: OrderServiceDep → Depends builds</text>
+<text class="monos fade" data-s="3" x="540" y="132">  repositories → OrderService</text>
+<text class="monos fade" data-s="4" x="540" y="56">return service.create(order)</text>
+<text class="monos fade" data-s="4" x="540" y="75">No rules here. Just HTTP in, HTTP out.</text>
+<text class="monos fade" data-s="5" x="540" y="56">price_of(&quot;SNK-WHT-42&quot;) → 4999</text>
+<text class="monos fade" data-s="5" x="540" y="75">total = 4999 × 2 = 9998</text>
+<text class="monos fade" data-s="5" x="540" y="94">No status codes here: no HTTP.</text>
+<text class="monos fade" data-s="6" x="540" y="56">orders.add(order) → order_id 104223</text>
+<text class="monos fade" data-s="6" x="540" y="75">The only code that knows where</text>
+<text class="monos fade" data-s="6" x="540" y="94">orders are stored (a dict, till Class 5).</text>
+<text class="monos fade" data-s="7" x="540" y="56">The dict travels back up.</text>
+<text class="monos fade" data-s="7" x="540" y="75">response_model=OrderOut keeps only its</text>
+<text class="monos fade" data-s="7" x="540" y="94">fields: fraud_score and internal_note go.</text>
+<text class="monos fade" data-s="8" x="540" y="56">Same request, SKU &quot;XXX&quot;.</text>
+<text class="monos fade" data-s="8" x="540" y="75">price_of(&quot;XXX&quot;) → None</text>
+<text class="monos fade" data-s="8" x="540" y="94">raise UnknownSku(&quot;XXX&quot;)</text>
+<text class="monos fade" data-s="9" x="540" y="56">The exception jumps straight up, past</text>
+<text class="monos fade" data-s="9" x="540" y="75">the router, to FastAPI. FastAPI finds</text>
+<text class="monos fade" data-s="9" x="540" y="94">the UnknownSku handler in errors.py.</text>
+<text class="colh" x="540" y="244">WHAT THE CLIENT GETS</text>
+<rect class="term" x="540" y="256" width="440" height="160" rx="14"/>
+<text class="tt g fade" data-s="7" x="558" y="284">201</text>
+<text class="tt fade" data-s="7" x="558" y="306">{&quot;order_id&quot;: 104223, &quot;status&quot;: &quot;placed&quot;,</text>
+<text class="tt fade" data-s="7" x="558" y="328"> &quot;channel&quot;: &quot;website&quot;, &quot;total&quot;: 9998, ...}</text>
+<text class="tt fade" data-s="7" x="558" y="350"></text>
+<text class="tt fade" data-s="7" x="558" y="372">no fraud_score, no internal_note</text>
+<text class="tt r fade" data-s="9" x="558" y="284">422</text>
+<text class="tt fade" data-s="9" x="558" y="306">{&quot;error&quot;: {&quot;code&quot;: &quot;UNPROCESSABLE&quot;,</text>
+<text class="tt fade" data-s="9" x="558" y="328">  &quot;message&quot;: &quot;Unknown SKU: XXX&quot;,</text>
+<text class="tt fade" data-s="9" x="558" y="350">  &quot;request_id&quot;: &quot;req_...&quot;}}</text>
+<text class="tt fade" data-s="0-6" x="558" y="284">(waiting for the response...)</text>
+<text class="tt fade" data-s="8" x="558" y="284">(waiting for the response...)</text>
+<g class="token" data-m='{"0": [0, 0], "1": [0, 66], "2": [0, 132], "3": [0, 198], "4": [0, 264], "5": [0, 330], "6": [0, 396], "7": [0, 0], "8": [0, 330], "9": [90, 132]}'><circle cx="455" cy="47" r="11" class="pk"/></g>
+<text class="tag fade" data-s="9" x="20" y="492">Each file did one job. When something breaks, this map tells you which file to open first.</text>
+</svg>
+</div>
+
+<div class="cap">
+<div><div id="n">Step 1</div><h2 id="t"></h2><p id="d"></p></div>
+<div class="ctl"><button id="restart">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next" class="main">Next</button></div>
+</div>
+<div id="dots" aria-label="Steps"></div>
+
+</div>
+
+<script>{
+const steps=[{"t": "A request leaves the client", "d": "POST /v1/orders with 2 × SNK-WHT-42. The pink dot is our request. Watch which file it visits, in order."}, {"t": "uvicorn receives it", "d": "uvicorn, the server program, reads the raw HTTP request and hands it to our app through ASGI."}, {"t": "The app finds the route", "d": "main.py included the orders router. Prefix /v1/orders plus path \"\" matches, so create_order is the endpoint."}, {"t": "FastAPI prepares the arguments", "d": "create_order asks for order: OrderCreate and service: OrderServiceDep. Pydantic checks the body against the schema, and Depends builds the repositories and the OrderService. A bad body stops here with 422."}, {"t": "The router calls the service", "d": "create_order has one job: call service.create(order) and return the result. It knows HTTP, not Meridian's rules."}, {"t": "The service applies the rules", "d": "OrderService asks ProductRepository for the price: 4999. Total = 4999 × 2 = 9998. Prices come from our catalog, never from the client."}, {"t": "The repository saves it", "d": "OrderRepository.add stores the order and gives it order_id 104223. Only this file knows the data sits in a dict. In Class 5, only this file changes."}, {"t": "The answer goes back up", "d": "The dict returns through the router. response_model=OrderOut keeps only the fields it lists, so fraud_score and internal_note never leave. The client gets 201."}, {"t": "Now SKU XXX", "d": "Same request, unknown SKU. price_of returns None, so the service raises UnknownSku(\"XXX\"). No status code: the service knows nothing about HTTP."}, {"t": "errors.py turns it into HTTP", "d": "The exception skips the router and reaches FastAPI, which runs the UnknownSku handler from errors.py: 422 in our one error format. Same answer as Class 2."}];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let i=0,auto=null,timers=[];
+const inR=r=>{const p=r.split('-');const lo=+p[0];const hi=p.length>1?(p[1]===''?999:+p[1]):lo;return i>=lo&&i<=hi};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function fly(f){const[id,a,b,ms=1200,delay=0,fade=0]=f;const el=document.getElementById(id);if(!el)return;
+timers.push(setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform=`translate(${a[0]}px,${a[1]}px)`;el.getBoundingClientRect();
+el.style.transition=`transform ${ms}ms cubic-bezier(.45,0,.2,1), opacity .35s`;el.style.transform=`translate(${b[0]}px,${b[1]}px)`;
+timers.push(setTimeout(()=>{el.style.opacity=0},fade?ms*.55:ms+450))},delay))}
+function runFlows(){const st=steps[i];const f=st.flows||[];f.forEach(fly);
+if(st.loop&&f.length){const tot=Math.max(...f.map(x=>(x[3]||1200)+(x[4]||0)))+1000;timers.push(setTimeout(runFlows,tot))}}
+function render(){clearT();
+$$('.dot').forEach(d=>{d.style.transition='none';d.style.opacity=0});
+$$('[data-s]').forEach(el=>el.classList.toggle('on',inR(el.dataset.s)));
+$$('[data-c]').forEach(el=>el.dataset.c.split(' ').forEach(p=>{const[c,r]=p.split(':');el.classList.toggle(c,inR(r))}));
+$$('[data-m]').forEach(el=>{const m=JSON.parse(el.dataset.m);let q=null;Object.keys(m).map(Number).sort((a,b)=>a-b).forEach(k=>{if(i>=k)q=m[k]});if(q)el.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+const st=steps[i];$('#n').textContent=`Step ${i+1} of ${steps.length}`;$('#t').textContent=st.t;$('#d').textContent=st.d;
+$$('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===i));
+$('#prev').disabled=i===0;$('#next').disabled=i===steps.length-1;
+requestAnimationFrame(runFlows)}
+function stop(){clearTimeout(auto);auto=null;$('#play').textContent='Play'}
+function tick(){if(i<steps.length-1){i++;render();auto=setTimeout(tick,steps[i].hold||5200)}else stop()}
+function start(){if(i===steps.length-1){i=0;render()}$('#play').textContent='Pause';auto=setTimeout(tick,steps[i].hold||5200)}
+const go=k=>{stop();i=Math.max(0,Math.min(steps.length-1,k));render()};
+$('#dots').innerHTML=steps.map((s,k)=>`<button aria-label="Step ${k+1}: ${s.t}"></button>`).join('');
+$$('#dots button').forEach((b,k)=>b.onclick=()=>go(k));
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('#restart').onclick=()=>go(0);
+$('#play').onclick=()=>auto?stop():start();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key===' '){e.preventDefault();auto?stop():start()}});
+render();
+}</script>
+<script>{
+document.querySelectorAll('.copybtn').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.for).textContent;
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';
+    document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  const old=b.textContent;b.textContent=ok?'Copied':'Select the code and copy';b.classList.toggle('done',ok);
+  setTimeout(()=>{b.textContent=old;b.classList.remove('done')},1800);
+}));
+}</script>
+</body>
+</html>
