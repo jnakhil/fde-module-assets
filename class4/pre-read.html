@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 4 Pre-Read: Ready to Wait Smart</title>
+<meta name="claude:search" content="Interactive pre-read for Module 3 Class 4, Never Keep the Client Waiting. Learners get the Class 3 layered FastAPI service running, check httpx, warm up on with-blocks, stopwatches, f-string formatting, passing functions as values and getattr defaults, sort waiting work from computing work, learn to time a request with curl, open several terminals and the browser console, with a practice terminal, flip cards, a quick quiz and a before-class checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 pre-read. Paper-white panels, ink text, teal accents, amber highlights. */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f8; --card:#ffffff; --ink:#0f2530; --muted:#55707c; --line:#d6e1e6;
+  --teal:#0f7f99; --teal-soft:#e2f2f6; --amber:#b86e00; --amber-soft:#fff1d6;
+  --pink:#e0336f; --pink-soft:#fde7ef; --ok:#1d7f4e; --ok-soft:#e1f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#eef3f6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(15,37,48,.06),0 4px 14px rgba(15,37,48,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:112px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body)}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,246,248,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{padding-top:9px;padding-bottom:9px}
+.pct{font-size:13px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:10px}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.progress>div{height:100%;width:0;background:var(--teal);transition:width .35s ease}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+nav a:hover{color:var(--teal);border-color:var(--teal)}
+nav a.done{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:34px;align-items:center;padding:46px 0 22px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:600}
+.hero h1{font-size:clamp(34px,5.6vw,52px);font-weight:700;letter-spacing:-.02em;margin:10px 0 12px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.lead{font-size:18px;color:var(--muted);margin:0 0 16px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:4px 12px;font-size:13.5px;font-weight:500}
+.editor{background:var(--term);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;color:var(--term-ink)}
+.editor .chrome{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#14303b}
+.editor .chrome i{width:10px;height:10px;border-radius:50%;background:#2c5260}
+.editor .chrome span{margin-left:8px;font:12.5px var(--mono);color:#9fb9c3}
+.editor pre{margin:0;padding:16px 18px;font:14px/1.7 var(--mono);white-space:pre;overflow-x:auto}
+.editor .kw{color:#8fd3e6}.editor .st{color:#ffc978}.editor .cm{color:#7f9aa4}.editor .fn{color:#7fd6a5}
+.editor .ask{display:block;padding:0 18px 16px;font:600 14px var(--body);color:#ff9ab8}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:22px 0;box-shadow:var(--shadow)}
+section.card h2{font-size:clamp(23px,3.4vw,28px);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.num{color:var(--teal);font-family:var(--mono);font-size:.7em;vertical-align:.2em;margin-right:8px}
+h3{font-size:18.5px;margin:24px 0 6px}
+.intro{color:var(--muted);margin:4px 0 14px}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout.ok{background:var(--ok-soft);border-color:var(--ok)}
+.callout b.t{display:block;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>*{min-width:0}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfdfe}
+.box h4{margin:0 0 4px;font-family:var(--display);font-size:16px}
+.do li::marker{content:"✓  ";color:var(--ok)}
+.dont li::marker{content:"–  ";color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--teal-soft);color:var(--ink);font-weight:600}
+.tablewrap{overflow-x:auto}
+.done-row{display:flex;justify-content:flex-end;margin-top:18px}
+.mark{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:7px 16px;font-weight:600;font-size:14px;min-height:40px}
+.mark:hover{border-color:var(--ok);color:var(--ok)}
+.mark.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.codeblock{position:relative;margin:12px 0}
+.codeblock .label{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.codeblock pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.copy{position:absolute;top:28px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.codeblock.nolabel .copy{top:8px}
+.copy:hover{color:var(--teal);border-color:var(--teal)}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font-size:14px;min-height:36px}
+.opt:hover{border-color:var(--teal)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.fb{font-size:14px;margin-top:8px;color:var(--muted);min-height:0}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+.tablist{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
+.tablist button{font-size:14.5px;font-weight:600;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);min-height:38px}
+.tablist button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+kbd{font:600 12.5px var(--mono);background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.check{list-style:none;padding-left:0}
+.check li{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--ok);flex:none}
+.term{background:var(--term);color:var(--term-ink);border-radius:12px;overflow:hidden;margin:14px 0}
+.term .tbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#14303b;font:12px var(--mono);color:#9fb9c3}
+.term .tbar button{background:transparent;border:1px solid #2c5260;color:#9fb9c3;border-radius:6px;padding:2px 8px;font-size:12px}
+.term .out{height:300px;overflow:auto;padding:12px 14px;font:13.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.term .out .pr{color:#7fd6a5} .term .out .er{color:#ff9a9a} .term .out .hd{color:#8fd3e6} .term .out .st{color:#ffc978;font-weight:600} .term .out .dim{color:#7f9aa4}
+.term form{display:flex;gap:8px;align-items:center;border-top:1px solid #23434f;padding:8px 12px}
+.term form span{color:#7fd6a5;font:13.5px var(--mono)}
+.term input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:13.5px var(--mono);outline:none}
+.term .hint{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.term .hint button{background:#14303b;border:1px solid #2c5260;color:#cfe6ee;border-radius:6px;padding:3px 8px;font:12px var(--mono)}
+.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.flip{perspective:900px;height:160px;border:0;background:none;padding:0;text-align:left}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.flip .f{background:var(--card);display:flex;flex-direction:column;justify-content:space-between}
+.flip .f b{font-family:var(--display);font-size:19px}
+.flip .f span{font-size:12.5px;color:var(--muted)}
+.flip .bk{background:var(--ink);color:#e5f1f5;transform:rotateY(180deg);font-size:14px;line-height:1.45;overflow:auto}
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q .opts{flex-direction:column;align-items:stretch}
+.q .opt{border-radius:10px;text-align:left}
+.q pre{margin:6px 0 10px;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.score{font-family:var(--mono);font-size:14px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 60px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:30px}
+  .two{grid-template-columns:1fr}
+  .flips{grid-template-columns:1fr 1fr}
+  section.card{padding:20px 18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.roles>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfdfe;min-width:0}
+.roles b{font-family:var(--display);font-size:16.5px;display:block}
+.roles span{font-size:14px;color:var(--muted)}
+.sorter .task{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.sorter .task p{flex:1 1 260px;margin:0;font-size:15px}
+.sorter .task .opts{flex-wrap:wrap}
+@media (max-width:760px){.roles{grid-template-columns:1fr}}
+</style>
+<style>.codeblock{max-width:100%}.codeblock pre{overflow-x:auto}</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <p class="pct"><span id="pctText">0 of 6 sections marked done</span><span class="mono">Class 4 · Pre-read</span></p>
+    <div class="progress"><div id="bar"></div></div>
+    <nav id="nav">
+      <a href="#s1">1 Welcome</a><a href="#s2">2 Last class's service</a><a href="#s3">3 Python warm-up</a><a href="#s4">4 Waiting vs working</a><a href="#s5">5 Your class toolkit</a><a href="#s6">6 Words &amp; check</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="kicker">FDE Module 3 · Pre-read for Class 4</div>
+    <h1>Ready to <em>wait smart</em></h1>
+    <p class="lead">Last class, v2 got a proper structure: routers, services, repositories and settings. In Class 4 it starts talking to ShipFast, the courier company, for the first time. And partners can be slow. This page gets your project, your Python and your tools ready for that.</p>
+    <div class="pills"><span class="pill">About a 20-minute read</span><span class="pill">Plus 5–10 minutes of setup</span><span class="pill">Practice terminal inside</span></div>
+  </div>
+  <div class="editor" aria-label="The problem list from Class 1">
+    <div class="chrome"><i></i><i></i><i></i><span>Problems we listed in Class 1</span></div>
+<pre><span class="cm"># Mega Sale in February!</span>
+1. Checkout freezes on sale days
+   <span class="cm"># for EVERY customer, up to 30 s</span>
+2. Complaints we can't find in our logs
+3. A cancelled order got shipped,
+   and nobody knows who changed it</pre>
+    <span class="ask">The servers weren't even busy during the freeze. So why did everyone wait? Class 4.</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section class="card" id="s1" data-sec="1">
+  <h2><span class="num">01</span>Welcome</h2>
+  <p>By the end of Class 3, Meridian's v2 Order Service was split into clear parts: routers talk HTTP, services hold the business rules, repositories keep the data, and settings like ShipFast's API key come from outside the code.</p>
+  <p>In Class 4, v2 calls ShipFast for the first time, to answer the support team's most common question: "where is my order?". On a sale day, ShipFast can take seconds to reply. We'll find out what that does to everyone else using our service, and how to write code that never makes customers wait for no reason. One promise, like last time: every request from Class 3 will still work at the end.</p>
+  <div class="two">
+    <div class="box"><h4>You will</h4><ul class="do">
+      <li>Get last class's service running again</li>
+      <li>Check the one package we use to call ShipFast</li>
+      <li>Warm up five bits of Python that Class 4 leans on</li>
+      <li>Sort "waiting" work from "working" work</li>
+      <li>Practise timing a request, using several terminals, and opening your browser's console</li>
+    </ul></div>
+    <div class="box"><h4>You do not need to</h4><ul class="dont">
+      <li>Know what async or await means. Class 4 builds it from scratch</li>
+      <li>Change your Class 3 code. We do that together</li>
+      <li>Know JavaScript. We only read one small page</li>
+      <li>Memorise anything</li>
+    </ul></div>
+  </div>
+  <div class="callout tip"><b class="t">How to use this page</b>Go in order. Press <b>Mark as done</b> at the end of each section. If a setup step doesn't work within 10 minutes, stop and tell your instructor at the start of class.</div>
+  <div class="done-row"><button class="mark" data-done="1">Mark as done</button></div>
+</section>
+
+<!-- 2 -->
+<section class="card" id="s2" data-sec="2">
+  <h2><span class="num">02</span>Get last class's service running</h2>
+  <p class="intro">Class 4 starts from your Class 3 project: the <code>meridian-v2</code> folder with the <code>app</code> package inside. Let's make sure it still runs.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="w">Windows</button>
+      <button role="tab" aria-selected="false" data-tab="m">Mac / Linux</button>
+    </div>
+    <div class="tabpanel active" data-panel="w">
+      <ol class="steps">
+        <li>Open Command Prompt, go into the project folder and open the box (the virtual environment):
+          <div class="codeblock nolabel"><pre>cd meridian-v2
+.venv\Scripts\activate</pre><button class="copy">Copy</button></div></li>
+        <li>Start the service:
+          <div class="codeblock nolabel"><pre>fastapi dev app/main.py</pre><button class="copy">Copy</button></div></li>
+      </ol>
+    </div>
+    <div class="tabpanel" data-panel="m">
+      <ol class="steps">
+        <li>Open Terminal, go into the project folder and open the box (the virtual environment):
+          <div class="codeblock nolabel"><pre>cd meridian-v2
+source .venv/bin/activate</pre><button class="copy">Copy</button></div></li>
+        <li>Start the service:
+          <div class="codeblock nolabel"><pre>fastapi dev app/main.py</pre><button class="copy">Copy</button></div></li>
+      </ol>
+    </div>
+  </div>
+  <p>In a second terminal, ask it if it's alive:</p>
+  <div class="codeblock"><div class="label">Second terminal</div><pre>curl http://127.0.0.1:8000/health</pre><button class="copy">Copy</button></div>
+  <p>You should see:</p>
+  <div class="codeblock nolabel"><pre>{"status":"ok","env":"dev","service":"Meridian Order Service v2"}</pre></div>
+  <p>Stop the service with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</p>
+  <h3>One package to check</h3>
+  <p>In class, v2 calls ShipFast from Python code. For that we use a library called <b>httpx</b>: think of it as curl, but inside your Python code. It comes with <code>fastapi[standard]</code>, so you most likely have it already. Check, with the box open:</p>
+  <div class="codeblock"><div class="label">Check</div><pre>pip show httpx</pre><button class="copy">Copy</button></div>
+  <p>If you see <code>Name: httpx</code> and a version (ours is 0.29.0), you're done. If you see <code>WARNING: Package(s) not found: httpx</code>, install it:</p>
+  <div class="codeblock nolabel"><pre>pip install httpx</pre><button class="copy">Copy</button></div>
+  <div class="tablewrap"><table>
+    <tr><th>If you see</th><th>Try this</th></tr>
+    <tr><td><code>No module named app</code> or <code>Could not import</code></td><td>Run the command from inside <code>meridian-v2</code> (the folder that <em>contains</em> <code>app</code>), not from inside <code>app</code>.</td></tr>
+    <tr><td><code>fastapi: command not found</code></td><td>The box isn't open. Run the activate line again; you should see <code>(.venv)</code> at the start of the prompt.</td></tr>
+    <tr><td><code>shipfast_base_url  Field required</code></td><td>Your <code>.env</code> file is missing or not in <code>meridian-v2</code>. Copy <code>.env.example</code> to <code>.env</code>, as in Class 3.</td></tr>
+    <tr><td><code>address already in use</code></td><td>Another copy is still running. Find that terminal and press <kbd>Ctrl</kbd>+<kbd>C</kbd>, or close it.</td></tr>
+  </table></div>
+  <div class="done-row"><button class="mark" data-done="2">Mark as done</button></div>
+</section>
+
+<!-- 3 -->
+<section class="card" id="s3" data-sec="3">
+  <h2><span class="num">03</span>Python warm-up</h2>
+  <p class="intro">Five small pieces of Python that come up in Class 4. Predict the answer first, then click.</p>
+  <div id="warm"></div>
+  <div class="callout tip"><b class="t">Rusty? That's fine</b>The class explains every new piece of syntax when it first appears. This warm-up just means the basics won't slow you down.</div>
+  <div class="done-row"><button class="mark" data-done="3">Mark as done</button></div>
+</section>
+
+<!-- 4 -->
+<section class="card" id="s4" data-sec="4">
+  <h2><span class="num">04</span>Waiting vs working</h2>
+  <p class="intro">A small idea from everyday life, which Class 4 turns into code.</p>
+  <p>You order food on a delivery app while you're working on an assignment. Do you sit and stare at the app until the food arrives? No. You place the order, go back to your assignment, and the app sends you a notification when the rider is at the door. Ordering took you a few seconds. The other 30 minutes were the restaurant's and the rider's time, not yours.</p>
+  <p>Some jobs are like that: you start them, and then you're just <b>waiting</b> for someone else. Other jobs need <b>your own hands</b> the whole time, like actually writing the assignment.</p>
+  <div class="roles">
+    <div><b>Waiting work</b><span>someone else is doing it; you only wait for the result</span></div>
+    <div><b>Working</b><span>it needs your own effort, the whole time</span></div>
+  </div>
+  <p>Computer programs have the same two kinds of jobs. Try it: which kind is each of these, for our Python program?</p>
+  <div class="sorter" id="sorter"></div>
+  <div class="callout tip"><b class="t">Why this matters for v2</b>Calling ShipFast is mostly waiting. In class you'll see what happens to every other customer while our program waits, and how to make sure that waiting never blocks anyone.</div>
+  <div class="done-row"><button class="mark" data-done="4">Mark as done</button></div>
+</section>
+
+<!-- 5 -->
+<section class="card" id="s5" data-sec="5">
+  <h2><span class="num">05</span>Your class toolkit</h2>
+  <p class="intro">Three small skills you'll use a lot in Class 4. Each takes a minute.</p>
+  <h3>1. Several terminals at once</h3>
+  <p>In class you'll run up to four things at the same time: our service, a fake ShipFast, a small test tool, and a tiny web page. Each needs its own terminal, with the box (the virtual environment) open in each one.</p>
+  <ul>
+    <li><b>VS Code:</b> open the <code>meridian-v2</code> folder, then <i>Terminal → New Terminal</i>. The <b>+</b> button in the terminal panel opens another one.</li>
+    <li><b>Any other setup:</b> open a new Terminal or Command Prompt window, <code>cd</code> into <code>meridian-v2</code>, and activate the box again.</li>
+  </ul>
+  <p>Each running program listens on its own <b>port</b>, the number after the colon in <code>127.0.0.1:8000</code>. In class: our service on 8000, the fake ShipFast on 8001, and a small page on 5173.</p>
+  <h3>2. Timing a request with curl</h3>
+  <p>curl can also tell you how long a request took. The <code>-w</code> option prints extra information after the response, and <code>%{time_total}</code> is the total time in seconds:</p>
+  <div class="codeblock"><div class="label">With last class's service running</div><pre>curl -s -w "  time %{time_total}s\n" http://127.0.0.1:8000/health</pre><button class="copy">Copy</button></div>
+  <div class="codeblock nolabel"><pre>{"status":"ok","env":"dev","service":"Meridian Order Service v2"}  time 0.001310s</pre></div>
+  <p class="small">About one millisecond. Remember this number: in class we'll see the same endpoint take a lot longer, for a surprising reason.</p>
+  <h3>Try it here first, if you like</h3>
+  <p class="muted small">This practice terminal behaves like a Mac or Linux terminal. Nothing here touches your computer.</p>
+  <div class="term" aria-label="Practice terminal">
+    <div class="tbar"><span>practice terminal · type a command, or tap a suggestion</span><button id="tclear">Clear</button></div>
+    <div class="out" id="tout"></div>
+    <div class="hint"><button data-cmd="pip show httpx">pip show httpx</button><button data-cmd="curl http://127.0.0.1:8000/health">curl /health</button><button data-cmd='curl -s -w "  time %{time_total}s\n" http://127.0.0.1:8000/health'>curl with time</button><button data-cmd="curl -s -i http://127.0.0.1:8000/health">curl -i</button></div>
+    <form id="tform"><span class="pr">(.venv) $</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="Type a command"></form>
+  </div>
+  <h3>3. Your browser's console</h3>
+  <p>Web pages run JavaScript, and when something goes wrong, the browser writes the reason in its <b>console</b>. In class, a small web page will call our service, and the console will tell us why it fails. Open it once now, on any page:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Browser</th><th>Windows</th><th>Mac</th></tr>
+    <tr><td>Chrome / Edge</td><td><kbd>F12</kbd>, then the <b>Console</b> tab</td><td><kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>J</kbd></td></tr>
+    <tr><td>Firefox</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td><kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>K</kbd></td></tr>
+  </table></div>
+  <p class="small">Type <code>1 + 1</code> in the console and press Enter. If it prints <code>2</code>, you're ready.</p>
+  <div class="done-row"><button class="mark" data-done="5">Mark as done</button></div>
+</section>
+
+<!-- 6 -->
+<section class="card" id="s6" data-sec="6">
+  <h2><span class="num">06</span>Words to know, and a quick check</h2>
+  <p class="intro">Eight words you'll hear in Class 4. Click a card to flip it. The class explains each one properly. This is just a first hello.</p>
+  <div class="flips" id="flips"></div>
+  <h3>Quick check</h3>
+  <p class="score" id="score">Score: 0 of 4</p>
+  <div id="quiz"></div>
+  <h3>Before class, if you can</h3>
+  <p class="muted small">Nothing here is a test. These just save time in class.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c1"><label for="c1">My Class 3 service starts with <code>fastapi dev app/main.py</code></label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><code>curl http://127.0.0.1:8000/health</code> printed <code>"status":"ok"</code></label></li>
+    <li><input type="checkbox" id="c3"><label for="c3"><code>pip show httpx</code> shows a version</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4">I can open a second terminal with the box (<code>.venv</code>) active</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5">I opened my browser's console and <code>1 + 1</code> printed <code>2</code></label></li>
+  </ul>
+  <div class="callout ok"><b class="t">Something didn't work? That's okay</b>Note what you saw and tell your instructor at the start of class. There's a short break in the middle of class, and setup problems can be fixed then.</div>
+  <div class="callout tip"><b class="t">What happens in Class 4</b>We pick up three problems from Class 1's list. We build the support team's "where is my order?" endpoint, test it like a small sale day, and see something surprising. Then we fix it, and make every request traceable in our logs.</div>
+  <div class="done-row"><button class="mark" data-done="6">Mark as done</button></div>
+</section>
+
+<footer>FDE Module 3 · Class 4 pre-read · Never Keep the Client Waiting</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var KEY='fde-m3-c4-preread', N=6;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  var state=load(); state.done=state.done||{}; state.checks=state.checks||{};
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  function paint(){
+    var n=0;
+    $$('[data-done]').forEach(function(b){var k=b.dataset.done,on=!!state.done[k];b.classList.toggle('on',on);b.textContent=on?'Done ✓':'Mark as done';if(on)n++;
+      var a=$('nav a[href="#s'+k+'"]');if(a)a.classList.toggle('done',on)});
+    $('#pctText').textContent=n+' of '+N+' sections marked done';
+    $('#bar').style.width=(n/N*100)+'%';
+  }
+  $$('[data-done]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.done;state.done[k]=!state.done[k];save(state);paint()})});
+  $$('.check input').forEach(function(c){c.checked=!!state.checks[c.id];c.addEventListener('change',function(){state.checks[c.id]=c.checked;save(state)})});
+  paint();
+
+  /* tabs */
+  $$('[data-tabs]').forEach(function(t){
+    var btns=$$('[role=tab]',t);
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-selected',x===b)});
+      $$('.tabpanel',t).forEach(function(p){p.classList.toggle('active',p.dataset.panel===b.dataset.tab)});
+    })});
+  });
+  if(/Mac|Linux/.test(navigator.platform||'')){$$('[data-tabs]').forEach(function(t){var m=$('[data-tab=m]',t);if(m)m.click()})}
+
+  /* copy */
+  $$('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)}
+    try{navigator.clipboard.writeText(t).then(ok,function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}
+  })});
+
+  /* practice terminal */
+  var out=$('#tout'),tin=$('#tin');
+  function print(h){out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight}
+  var HEALTH='{"status":"ok","env":"dev","service":"Meridian Order Service v2"}';
+  function run(c){
+    var cmd=c.trim();print('<span class="pr">(.venv) $</span> '+esc(cmd));if(!cmd)return;
+    var t=cmd.replace(/\s+/g,' ');
+    if(t==='help'){print('<span class="dim">Try:  pip show httpx  ·  curl http://127.0.0.1:8000/health  ·  curl -s -w "  time %{time_total}s\\n" http://127.0.0.1:8000/health  ·  curl -s -i http://127.0.0.1:8000/health  ·  clear</span>');return}
+    if(t==='clear'){out.innerHTML='';return}
+    if(t==='pip show httpx'){print('Name: httpx\nVersion: 0.29.0\nSummary: The next generation HTTP client.\n<span class="dim">...</span>');return}
+    if(/^curl (-s )?http:\/\/(127\.0\.0\.1|localhost):8000\/health$/.test(t)){print(esc(HEALTH));return}
+    if(/^curl -s -w ["']  ?time %\{time_total\}s\\n["'] http:\/\/(127\.0\.0\.1|localhost):8000\/health$/.test(t)){print(esc(HEALTH)+'  time 0.001310s');print('<span class="dim">-w printed the time after the body. About 1 millisecond.</span>');return}
+    if(/^curl -s -i http:\/\/(127\.0\.0\.1|localhost):8000\/health$/.test(t)){print('HTTP/1.1 200 OK\ncontent-length: 66\ncontent-type: application/json\n\n'+esc(HEALTH));print('<span class="dim">-i shows the response headers first, then the body.</span>');return}
+    if(/^curl/.test(t)){print('<span class="er">curl: (7) Failed to connect: this practice terminal only knows /health on port 8000.</span>');return}
+    print('<span class="er">This practice terminal only knows a few commands. Type help.</span>');
+  }
+  print('<span class="dim">Practice terminal. Type help, or tap the suggestions from left to right.</span>');
+  $('#tform').addEventListener('submit',function(e){e.preventDefault();run(tin.value);tin.value=''});
+  $$('.term .hint button').forEach(function(b){b.addEventListener('click',function(){run(b.dataset.cmd);tin.focus()})});
+  $('#tclear').addEventListener('click',function(){out.innerHTML=''});
+
+  /* warm-up */
+  var W=[
+    ['What does this print, in order?','with open("notes.txt", "w") as f:\n    f.write("hello")\n    print("inside:", f.closed)\nprint("after:", f.closed)',['inside: False, then after: True','inside: False, then after: False','inside: True, then after: True'],0,'A with-block opens something and closes it for you when the block ends, even if an error happens. Class 4 uses the same idea for network connections.'],
+    ['What does this print?','import time\nstart = time.perf_counter()\ntime.sleep(2)\nprint(round(time.perf_counter() - start))',['0','2','An error: perf_counter needs a number'],1,'time.perf_counter() works like a stopwatch reading. Subtract two readings to get the seconds in between. Class 4 times a lot of things this way.'],
+    ['What does this print?','seconds = 2.04431\nprint(f"took {seconds:.1f}s")',['took 2.04431s','took 2.0s','took 2s'],1,'Inside an f-string, :.1f means \"show this number with 1 decimal place\". You will see :.1f and :4.1f in class.'],
+    ['What does this print?','def greet(name):\n    return "hello " + name\n\nf = greet\nprint(f("Asha"))',['hello Asha','An error: f is not a function','<function greet>'],0,'In Python, a function is a value. f = greet (no brackets) gives greet a second name without calling it. Class 4 hands a function to FastAPI like this, to be called later.'],
+    ['What does this print?','class Box:\n    pass\n\nb = Box()\nprint(getattr(b, "label", "no label"))',['None','An error: Box has no attribute label','no label'],2,'getattr(obj, "name", default) reads an attribute, and gives the default if it is missing, instead of raising an error. A safe way to read something that may not be there.']
+  ];
+  var wm=$('#warm');
+  W.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><pre>'+esc(q[1])+'</pre><div class="opts"></div><div class="fb"></div>';
+    q[2].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[3]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[4]}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Read it once more and try again.'}
+      });$('.opts',d).appendChild(b)});
+    wm.appendChild(d);
+  });
+
+  /* sorter */
+  var S=[
+    ['Waiting for ShipFast\'s server to answer a tracking request',0],
+    ['Adding up GST on 10 lakh orders',1],
+    ['Waiting for the database to send back 50 rows',0],
+    ['Resizing 500 product photos',1],
+    ['Waiting for a big file to finish downloading',0]
+  ];
+  var R=['Waiting work','Working'];
+  var so=$('#sorter');
+  S.forEach(function(s){
+    var d=document.createElement('div');d.className='task';
+    d.innerHTML='<p>'+esc(s[0])+'</p><div class="opts"></div>';
+    var fb=document.createElement('div');fb.className='fb';fb.style.flexBasis='100%';
+    R.forEach(function(r,i){var b=document.createElement('button');b.className='opt';b.textContent=r;
+      b.addEventListener('click',function(){$$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        if(i===s[1]){b.classList.add('right');fb.className='fb good';fb.textContent='Yes.'}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not quite. Is our program doing the work, or waiting for someone else?'}});
+      $('.opts',d).appendChild(b)});
+    d.appendChild(fb);so.appendChild(d);
+  });
+
+  /* flip cards */
+  var words=[
+    ['Synchronous','one thing fully done, then the next','Doing tasks one after another: the next starts only when the previous one is completely finished.'],
+    ['Asynchronous (async)','start it, come back when done','Starting a task, doing other work while it runs, and coming back when it is finished. Class 4 builds this from scratch.'],
+    ['Timeout','how long you are willing to wait','A limit like \"give up after 5 seconds\", so one slow partner can\'t hold you forever.'],
+    ['Thread','a separate line of work','A separate line of execution inside the same program. The operating system switches between threads by itself.'],
+    ['Log line','one line in the server\'s diary','A line a program writes about what just happened, with a time. How engineers find out what went wrong later.'],
+    ['Request ID','a token number for a request','A short unique ID given to one request, so a complaint can be matched to the right log lines. You saw one in our error format.'],
+    ['Console','the browser\'s message window','The part of the browser\'s developer tools where pages log messages and errors.'],
+    ['Port','the door number of a program','The number after the colon in 127.0.0.1:8000. Each running server program listens on its own port.']
+  ];
+  var fl=$('#flips');
+  words.forEach(function(w){var b=document.createElement('button');b.className='flip';b.setAttribute('aria-label',w[0]+': click to see meaning');
+    b.innerHTML='<div class="in"><div class="f"><b>'+w[0]+'</b><span>'+w[1]+'</span><span>Tap to flip ↻</span></div><div class="bk">'+w[2]+'</div></div>';
+    b.addEventListener('click',function(){b.classList.toggle('on')});fl.appendChild(b)});
+
+  /* quiz */
+  var Q=[
+    ['A tracking request to ShipFast takes 2 seconds. Most of that time, what is our own program doing?',['Calculating the answer','Mostly waiting for ShipFast to reply','Writing the response to disk'],1,'Building the request and reading the reply take milliseconds. The rest is waiting for someone else. Class 4 is about not letting that waiting hurt anyone.'],
+    ['You run curl -s -w "  time %{time_total}s\\n" on a URL. What does the -w part do?',['It waits until the server is ready','It prints extra information, here the total time, after the response','It writes the response into a file'],1,'-w (\"write out\") prints extra details after the body. %{time_total} is how long the whole request took.'],
+    ['Our service listens on port 8000. In class, a fake ShipFast runs at the same time. Which address could it use?',['http://127.0.0.1:8000, the same as ours','http://127.0.0.1:8001, a different port','It must run on a different computer'],1,'Two programs can\'t listen on the same port on one machine. Each gets its own door number.'],
+    ['What does this print? f = len, then print(f("abc"))',['3','An error: f is not a function','len'],0,'f = len gives the built-in len function a second name. Calling f("abc") is the same as len("abc"), which is 3.']
+  ];
+  var got={},qz=$('#quiz');
+  function sc2(){var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length}
+  Q.forEach(function(q,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+q[0]+'</p><div class="opts"></div><div class="fb"></div>';
+    q[1].forEach(function(o,i){var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});
+        var fb=$('.fb',d);
+        if(i===q[2]){b.classList.add('right');fb.className='fb good';fb.textContent='Correct. '+q[3];got[qi]=true}
+        else{b.classList.add('wrong');fb.className='fb bad';fb.textContent='Not this one. Have another go.';got[qi]=false}
+        sc2();
+      });$('.opts',d).appendChild(b)});
+    qz.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

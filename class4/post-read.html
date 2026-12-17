@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 4 Post-Read: Never Keep the Client Waiting</title>
+<meta name="claude:search" content="Interactive post-read for Module 3 Class 4, Never Keep the Client Waiting. Recaps the event loop, async def and await, blocking calls, the threadpool, lifespan with a shared httpx client, request-ID middleware, the catch-all 500 handler, the middleware onion, CORS and BackgroundTasks. Eight go-deeper labs with real outputs, fix-the-code, a six-question quiz, tested homework answers and a cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Theme: same as the Class 1 post-read. Warm paper, navy ink, signal pink for problems, teal for answers. */
+:root{
+  color-scheme:light;
+  --bg:#f6f3ee; --surface:#ffffff; --ink:#0d2431; --muted:#5b6b73; --line:#e3ddd3; --line2:#cfc7ba;
+  --pink:#e0336f; --pink-soft:#fde8ef; --teal:#0f7f99; --teal-soft:#e1f1f5; --amber:#a86400; --amber-soft:#fdf0d8;
+  --ok:#1b7c4c; --ok-soft:#e2f3e8; --bad:#c03636; --bad-soft:#fbe7e7;
+  --code-bg:#f1ede6; --term:#0d1f27; --term-ink:#d7ecf2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--body);padding:0 16px 64px}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.2vw,38px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 .85em;max-width:70ch}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+a{color:var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--code-bg);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--muted)} .small{font-size:14px}
+
+.bar{position:sticky;top:0;z-index:30;margin:0 -16px;padding:0 16px;background:rgba(246,243,238,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:980px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:5px 12px;border-radius:99px}
+.bar a:hover{color:var(--ink);background:var(--pink-soft)}
+.bar a.on{background:var(--ink);color:#fff}
+.prog{height:3px;background:var(--line);margin:0 -16px}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:54px 0 36px}
+.hero>*{min-width:0}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6.6vw,64px);font-weight:700;letter-spacing:-.03em}
+.hero h1 mark{background:linear-gradient(transparent 60%,var(--pink-soft) 60%);color:var(--pink);padding:0 .06em}
+.lede{font-size:18px;color:var(--muted);margin:18px 0 20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:13.5px;padding:4px 12px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.slip{background:var(--surface);border:2px solid var(--ink);border-radius:8px;box-shadow:7px 7px 0 var(--pink);transform:rotate(-1.2deg);max-width:380px;justify-self:center;width:100%}
+.slip .top{background:var(--ink);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font:12px var(--mono);letter-spacing:.06em}
+.slip .body{padding:12px 12px 6px;font:12.5px var(--mono)}
+.slip .r{display:grid;grid-template-columns:58px 1fr auto;gap:6px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px}
+.slip .r .why{color:var(--muted);font-size:11.5px}
+.slip .r .st{font:700 11px var(--mono);padding:2px 6px;border-radius:4px;color:#fff;background:var(--bad);opacity:0;transform:scale(1.6) rotate(-8deg);transition:opacity .3s,transform .3s}
+.slip .r.on{background:var(--bad-soft);border-color:#efc0c0}
+.slip .r.on .st{opacity:1;transform:none}
+.slip .foot{display:flex;justify-content:space-between;align-items:center;padding:4px 14px 12px;font:12px var(--mono);color:var(--muted)}
+.slip .foot button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:4px 10px;font-size:12.5px}
+
+section{padding:52px 0 6px;scroll-margin-top:60px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:600}
+.intro{color:var(--muted);margin:10px 0 24px;max-width:64ch;font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.row{display:grid;gap:16px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.two>*,.three>*{min-width:0}
+.callout{border-radius:10px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.callout.tip{background:var(--teal-soft);border-color:var(--teal)}
+.callout.pink{background:var(--pink-soft);border-color:var(--pink)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout b.t{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f3eee6;font-weight:600}
+.tablewrap{overflow-x:auto;margin:12px 0}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:13px 16px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.codeblock{position:relative;margin:12px 0}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--surface);color:var(--muted)}
+.copy:hover{color:var(--pink);border-color:var(--pink)}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn:hover{background:#1c3a4a}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--pink-soft)}
+.btn.pink{background:var(--pink)}
+.btn:disabled{opacity:.45;cursor:default}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.fb{font-size:14.5px;margin-top:8px;color:var(--muted)}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* stack */
+.stack{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--surface)}
+.layer b{font-family:var(--display);font-size:17px}
+.layer .tagx{font:600 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
+.layer.dark{background:var(--ink);color:#e5f1f5;border-color:var(--ink)}
+.layer.dark .tagx{color:#9fc0cc}
+.layer.us{background:var(--teal-soft);border-color:#bfe0e8}
+.down{text-align:center;color:var(--pink);font-size:18px;line-height:1}
+
+/* FDE choices */
+.pick{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:12px 0}
+.pick blockquote{margin:0 0 10px;padding:0 0 0 12px;border-left:3px solid var(--pink);font-style:italic}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 13px;text-align:left;font-size:15px;min-height:40px}
+.opt:hover{border-color:var(--ink)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+
+/* stepper */
+.stepper .rowx{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:stretch;margin-bottom:8px}
+.stepper .cell{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);transition:background .3s,border-color .3s,opacity .3s;opacity:.45}
+.stepper .eq{display:grid;place-items:center;color:var(--muted);font-weight:700;opacity:.45}
+.stepper .rowx.on .cell{opacity:1;border-color:var(--pink);background:var(--pink-soft)}
+.stepper .rowx.on .eq{opacity:1;color:var(--pink)}
+.stepper .rowx.past .cell,.stepper .rowx.past .eq{opacity:1}
+.stepper .colh{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;font:600 11.5px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.stepcap{min-height:52px;font-size:15.5px;margin:6px 0 12px}
+
+/* notebook */
+.nb{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.nb>*{min-width:0}
+.topics{display:flex;flex-direction:column;gap:4px}
+.topics button{text-align:left;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 11px;font-size:14.5px;color:var(--muted)}
+.topics button:hover{background:var(--surface);color:var(--ink)}
+.topics button[aria-selected="true"]{background:var(--ink);color:#fff}
+.topic h3{margin-top:0;font-size:22px}
+.topic pre{margin:10px 0}
+.take{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--teal-soft);border-left:5px solid var(--teal);font-size:15px}
+.take b{font-family:var(--display)}
+
+/* labs */
+.routes{display:grid;gap:6px;margin:6px 0 12px}
+.route{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);font:13.5px var(--mono);transition:all .25s}
+.route .n{font:700 12px var(--mono);color:var(--muted);width:18px}
+.route.hit{border-color:var(--pink);background:var(--pink-soft)}
+.route.skip{opacity:.45}
+.m{font:700 11px var(--mono);padding:3px 7px;border-radius:5px;color:#fff;min-width:46px;text-align:center;background:#2f7d5b}
+.urls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.urls button,.chips button{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:6px 11px;font:13px var(--mono);min-height:38px}
+.urls button.sel,.chips button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.resp{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font:13px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:70px}
+.resp .s2{color:#7fd6a5;font-weight:600}.resp .s4{color:#ff9ab8;font-weight:600}.resp .dim{color:#7f9aa4}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lab-grid>*{min-width:0}
+.lbl{font:600 11.5px var(--mono);letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:14px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tl{position:relative;margin:14px 0 4px}
+.tl .axis{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--muted);margin-left:120px;border-top:1px solid var(--line2);padding-top:3px}
+.tl .lane{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:0;margin:6px 0}
+.tl .lane .nm{font:12.5px var(--mono);color:var(--ink)}
+.tl .track{position:relative;height:26px;background:#f3efe8;border-radius:6px}
+.tl .seg2{position:absolute;top:3px;height:20px;border-radius:4px;font:600 11px var(--mono);color:#fff;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;width:0;transition:width .6s ease}
+.tl .seg2.qq{background:repeating-linear-gradient(45deg,#e8c6d2,#e8c6d2 6px,#f3dce4 6px,#f3dce4 12px);color:var(--pink)}
+.tl .seg2.w{background:var(--teal)}
+.tl .seg2.p{background:#9fb6bf}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+.stat{font:13.5px var(--mono);margin-top:10px}
+.stat b{color:var(--pink)} .stat i{font-style:normal;color:var(--ok);font-weight:600}
+
+/* fix the code */
+.fixc{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;margin:12px 0}
+.fixc h4{margin:0 0 6px;font-family:var(--display);font-size:16.5px}
+.fixc .sym{font-size:14.5px;color:var(--bad);margin:8px 0}
+.fixc .ans{display:none;margin-top:10px}
+.fixc .ans.show{display:block}
+.fixc .ans pre{background:var(--ok-soft);border-color:#bfe3cc}
+
+.q{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--surface)}
+.q p.qt{font-weight:600;margin:0 0 8px}
+.q pre{margin:4px 0 10px;font-size:13.5px}
+.score{font:600 14px var(--mono);color:var(--muted)}
+
+details{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:10px 0}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Show sample answer";font:500 12.5px var(--mono);color:var(--teal);white-space:nowrap}
+details[open] summary::after{content:"Hide"}
+details .in{padding:0 16px 14px}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin:14px 0 4px}
+.task h4{margin:0 0 4px;font-family:var(--display);font-size:17px}
+.tag2{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:99px;background:var(--pink-soft);color:var(--pink);margin-right:6px;vertical-align:2px}
+
+textarea{width:100%;min-height:96px;font:15px/1.5 var(--body);padding:10px 12px;border:1px solid var(--line2);border-radius:10px;resize:vertical}
+.saved{font:12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:18px}
+
+.next{background:var(--ink);color:#e7f1f5;border-radius:16px;padding:28px;margin-top:52px}
+.next h2{color:#fff}
+.next .kicker{color:#ff8db4}
+.next pre{background:#122f3c;border-color:#24495a;color:#d7ecf2}
+.next p{color:#c3d8e0}
+.next .copy{background:#122f3c;border-color:#24495a;color:#9fb9c3}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 0 0}
+
+@media (max-width:780px){
+  .hero{grid-template-columns:1fr;padding-top:34px}
+  .two,.three,.nb,.lab-grid{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr;gap:4px}
+  .topics{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .topics button{white-space:nowrap}
+  .stepper .rowx,.stepper .colh{grid-template-columns:1fr 22px 1fr}
+  .tl .lane{grid-template-columns:84px 1fr}.tl .axis{margin-left:84px}
+  .tl .lane .nm{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.slip .r{grid-template-columns:1fr auto}
+.slip .r .st{background:var(--teal)}
+.slip .r.on{background:var(--teal-soft);border-color:#bfe0e8}
+.trace{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font:13px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:120px}
+.trace .ok{color:#7fd6a5}.trace .er{color:#ff9ab8}.trace .dim{color:#7f9aa4}.trace .wa{color:#ffc978}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.files>*{min-width:0}
+.files pre{font-size:13px}
+.flabel{font:600 12px var(--mono);color:var(--muted);margin-bottom:4px}
+.stores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.store{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);font:12.5px/1.5 var(--mono);min-height:84px;transition:opacity .3s}
+.store b{font-family:var(--body);font-size:13px;display:block;margin-bottom:2px}
+.store.gone{opacity:.35}
+.store.hit{border-color:var(--pink);background:var(--pink-soft)}
+.envrow{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;margin:8px 0}
+.envrow>*{min-width:0}
+@media (max-width:780px){.files,.stores{grid-template-columns:1fr}.envrow{grid-template-columns:1fr;gap:4px}}
+</style>
+<style>.lcode{font-size:13px;margin-top:10px}.fixq{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;background:var(--surface)}.fixq h4{margin:0 0 8px}.codeblock{max-width:100%}.codeblock pre,.trace,pre{overflow-x:auto}</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in" id="chap">
+  <a href="#picture">Big picture</a><a href="#fde">The FDE way</a><a href="#watch">Watch again</a><a href="#notebook">Concepts</a><a href="#labs">Go deeper</a><a href="#fix">Fix the code</a><a href="#check">Check yourself</a><a href="#practice">Homework</a><a href="#keep">Cheat sheet</a><a href="#loop">Before you go</a>
+</div></div>
+<div class="prog"><i id="prog"></i></div>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">FDE Module 3 · Class 4 · Post-read</div>
+    <h1>Never keep the client <mark>waiting</mark></h1>
+    <p class="lede">Go back over how one slow partner froze every customer, why <code>async def</code> alone didn't help, and how <code>await</code>, lifespan, middleware and background tasks fixed it. Then go deeper with the labs we kept out of class on purpose.</p>
+    <div class="meta"><span class="pill">About a 40-minute read</span><span class="pill">Nothing here is graded</span><span class="pill">Best on a laptop</span></div>
+  </div>
+  <div class="slip" aria-label="The Class 1 problems we moved in Class 4">
+    <div class="top"><span>PROBLEMS FROM CLASS 1</span><span>after Class 4</span></div>
+    <div class="body" id="slip"></div>
+    <div class="foot"><span>Mega Sale in February</span><button id="replay">Replay ↻</button></div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="picture">
+  <div class="kicker">01 · The big picture</div>
+  <h2>Where we are, and what we built</h2>
+  <p class="intro">We picked up three problems from Class 1's list. Here's what each one looked like, what caused it, and what we did.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Problem from Class 1</th><th>What we found</th><th>What we did</th></tr>
+    <tr><td>Checkout freezes on sale days, for every customer at once, while the servers are not busy</td><td>One blocking call inside <code>async def</code> holds the event loop. 10 tracking calls took 20.2 s, and <code>/health</code> waited 11.9 s.</td><td><code>await</code> on an <code>httpx.AsyncClient</code>, created once in lifespan. 50 calls in 2.1 s.</td></tr>
+    <tr><td>Customer complaints we can't find in our logs</td><td><code>error_body</code> invented a random ID that nobody wrote down. Unexpected errors were plain-text 500s with no ID at all.</td><td>Request-ID middleware: one ID in the log line, the error body and the <code>X-Request-ID</code> header. A catch-all 500 handler that logs the ID.</td></tr>
+    <tr><td>A cancelled order got shipped, and nobody can say who changed it</td><td>No trail of what happened to an order, or in which request.</td><td>An audit line for create and cancel, written as a background task after the reply. Not crash-proof yet: the database version comes in Classes 5 and 6.</td></tr>
+  </table></div>
+  <h3>What we added to v2</h3>
+  <div class="stack">
+    <div class="layer dark"><div><span class="tagx">main.py · lifespan</span><b>Startup and shutdown</b></div><div>One shared ShipFast client on <code>app.state</code>, created before <code>yield</code>, closed after it.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer"><div><span class="tagx">main.py · middleware</span><b>Around every request</b></div><div>CORS (outer layer), then our request-ID middleware: ID, one log line, <code>X-Request-ID</code> header.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer us"><div><span class="tagx">routers/ · services/tracking.py</span><b>async def + await</b></div><div>Every endpoint is <code>async def</code>. The tracking service awaits ShipFast without blocking anyone.</div></div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="layer"><div><span class="tagx">errors.py · audit.py</span><b>Errors and the audit trail</b></div><div>Catch-all 500 in our format. <code>write_audit</code> runs as a background task, after the reply.</div></div>
+  </div>
+  <div class="callout pink"><b class="t">The one-line diagnosis</b>ASGI <i>allows</i> our code to pause while it waits. Only <code>await</code> actually <i>makes</i> it pause. One blocking call, and every customer waits.</div>
+</section>
+
+<!-- 2 -->
+<section id="fde">
+  <div class="kicker">02 · The FDE way</div>
+  <h2>The decisions behind the code</h2>
+  <p class="intro">None of these has one right answer for every client. An FDE picks based on the libraries, the load and what must never be lost.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Your code calls...</th><th>Write it as</th><th>Why</th></tr>
+    <tr><td>Something you can <code>await</code> (<code>httpx.AsyncClient</code>, an async database driver)</td><td><code>async def</code> + <code>await</code></td><td>Waits without holding anyone; handles the most load</td></tr>
+    <tr><td>Only a sync library (<code>requests</code>, many partner SDKs)</td><td><code>def</code></td><td>FastAPI runs it in the threadpool (40 threads by default)</td></tr>
+    <tr><td>One sync call inside an async endpoint</td><td><code>await asyncio.to_thread(func, args)</code></td><td>Runs just that call in a thread</td></tr>
+    <tr><td>Nothing slow (in-memory work)</td><td>Either</td><td>No thread needed</td></tr>
+    <tr><td>A sync blocking call inside <code>async def</code></td><td><b>Never</b></td><td>Freezes every request on that worker</td></tr>
+  </table></div>
+  <div class="tablewrap"><table>
+    <tr><th>Use BackgroundTasks for</th><th>Use a queue + workers for</th></tr>
+    <tr><td>Logging, metrics, cache warm-up</td><td>Payments, refunds, emails customers rely on</td></tr>
+    <tr><td>Work that is fine to lose very rarely</td><td>Work that must happen, with retries</td></tr>
+    <tr><td>Small, quick work</td><td>Heavy work: reports, file imports, image processing</td></tr>
+  </table></div>
+  <h3>Practise: pick the better call</h3>
+  <div id="picks"></div>
+</section>
+
+<!-- 3 -->
+<section id="watch">
+  <div class="kicker">03 · Watch again</div>
+  <h2>The four class animations</h2>
+  <p class="intro">Step through them at your own speed. Each one has its code at the bottom.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Animation</th><th>What it shows</th></tr>
+    <tr><td><a href="animations/one-cook-many-dishes.html">One cook, many dishes</a></td><td>The event loop running three tasks, pausing each at <code>await</code>, and why <code>time.sleep</code> turns 2 s into 6 s</td></tr>
+    <tr><td><a href="animations/one-blocking-call.html">One blocking call freezes everyone</a></td><td>The 20.2 s staircase with a blocking call, next to 2.2 s with <code>await</code></td></tr>
+    <tr><td><a href="animations/middleware-onion.html">The onion: layers around every request</a></td><td>A 404 passing back out through our middleware, and a <code>ConnectError</code> flying past it</td></tr>
+    <tr><td><a href="animations/after-the-response.html">After the response: background tasks</a></td><td>The reply first, then the task; what a failing task and a dying process do</td></tr>
+  </table></div>
+</section>
+
+<!-- 4 -->
+<section id="notebook">
+  <div class="kicker">04 · Reference</div>
+  <h2>The concept notebook</h2>
+  <p class="intro">Every idea from class, one at a time, with the code. Pick a topic.</p>
+  <div class="nb">
+    <div class="topics" role="tablist" id="topics"></div>
+    <div class="panel topic" id="topic" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="labs">
+  <div class="kicker">05 · Go deeper</div>
+  <h2>Eight labs we kept out of class</h2>
+  <p class="intro">Each lab is one idea we only touched in class. Predict first, then press the button. Every output here is from a real run (FastAPI 0.165, httpx 0.29, Python 3.13).</p>
+
+  <h3>Lab 1 · One after another, or all together?</h3>
+  <p class="muted">Three calls to a 2-second ShipFast, written three ways.</p>
+  <div class="panel" data-lab="seq">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Run python lab.py</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+
+  <h3>Lab 2 · How many helpers does a def endpoint get?</h3>
+  <p class="muted">The same fake ShipFast, hit by N calls at once: a plain <code>def</code> endpoint (threadpool) and an <code>async def</code> + <code>await</code> endpoint.</p>
+  <div class="panel" data-lab="tp">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Run both</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+
+  <details><summary>The lab app used in Labs 2 and 3 (two files, run next to shipfast.py from the class)</summary><div class="in">
+    <p class="small">Three versions of the tracking endpoint side by side, plus a load tool that takes the path and N. Start the fake ShipFast on port 8001 (<code>uvicorn shipfast:app --port 8001</code>, the class lab version with no API key) and this app on port 8000.</p>
+    <div class="codeblock"><pre># three.py
+import httpx
+from fastapi import FastAPI
+
+SHIPFAST = &quot;http://127.0.0.1:8001&quot;
+app = FastAPI()
+client = httpx.AsyncClient(base_url=SHIPFAST, timeout=10)
+
+
+@app.get(&quot;/v1/orders/{order_id}/tracking-sync&quot;)
+def tracking_sync(order_id: int):
+    r = httpx.get(f&quot;{SHIPFAST}/v1/shipments/{order_id}&quot;, timeout=10)
+    return r.json()
+
+
+@app.get(&quot;/v1/orders/{order_id}/tracking-blocking&quot;)
+async def tracking_blocking(order_id: int):
+    r = httpx.get(f&quot;{SHIPFAST}/v1/shipments/{order_id}&quot;, timeout=10)   # a sync call inside async def
+    return r.json()
+
+
+@app.get(&quot;/v1/orders/{order_id}/tracking-async&quot;)
+async def tracking_async(order_id: int):
+    r = await client.get(f&quot;/v1/shipments/{order_id}&quot;)
+    return r.json()
+
+
+@app.get(&quot;/health&quot;)
+async def health():
+    return {&quot;status&quot;: &quot;ok&quot;}</pre><button class="copy">Copy</button></div>
+    <div class="codeblock"><pre># load.py   usage: python load.py &quot;/v1/orders/{i}/tracking-sync&quot; 50
+import asyncio, sys, time
+import httpx
+
+path, n = sys.argv[1], int(sys.argv[2])
+
+async def main():
+    async with httpx.AsyncClient(base_url=&quot;http://127.0.0.1:8000&quot;, timeout=120) as c:
+        t0 = time.perf_counter()
+        async def one(i):
+            await c.get(path.format(i=104223 + i))
+        async def health():
+            await asyncio.sleep(0.2)
+            h0 = time.perf_counter()
+            await c.get(&quot;/health&quot;)
+            return time.perf_counter() - h0
+        res = await asyncio.gather(*(one(i) for i in range(n)), health())
+        print(f&quot;{n} requests to {path.split(&#x27;/&#x27;)[-1]}: {time.perf_counter() - t0:.1f}s total; /health took {res[-1]:.1f}s&quot;)
+asyncio.run(main())</pre><button class="copy">Copy</button></div>
+    <div class="codeblock"><pre># shipfast.py   (lab version: no API key check)
+import asyncio
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get(&quot;/v1/shipments/{order_id}&quot;)
+async def track(order_id: int):
+    await asyncio.sleep(2)              # ShipFast is slow today: always 2 seconds
+    return {&quot;order_id&quot;: order_id, &quot;status&quot;: &quot;in_transit&quot;, &quot;eta_days&quot;: 2}</pre><button class="copy">Copy</button></div>
+  </div></details>
+
+  <h3>Lab 3 · Do more workers fix a blocking call?</h3>
+  <p class="muted">The blocking endpoint (<code>async def</code> + <code>httpx.get</code>) with one worker, then two.</p>
+  <div class="panel" data-lab="wk">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Run the sale day</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+
+  <h3>Lab 4 · Passing your own request ID across companies</h3>
+  <p class="muted">Our middleware keeps an <code>X-Request-ID</code> that the caller sends. So if Cartwave sends its own ID, one ID follows an order through both companies' logs.</p>
+  <div class="panel">
+    <div class="codeblock"><pre>curl -s -i http://127.0.0.1:8000/v1/orders/999 -H &quot;X-Request-ID: cartwave-7781&quot;</pre><button class="copy">Copy</button></div>
+    <div class="trace"><span class="er">HTTP/1.1 404 Not Found</span>
+<span class="dim">content-type: application/json</span>
+<span class="ok">x-request-id: cartwave-7781</span>
+<span class="dim">vary: Origin</span>
+
+<span class="dim">{&quot;error&quot;:{&quot;code&quot;:&quot;ORDER_NOT_FOUND&quot;,&quot;message&quot;:&quot;No order with ID 999&quot;,&quot;request_id&quot;:&quot;cartwave-7781&quot;}}</span>
+
+<span class="ok">17:59:59 INFO meridian: GET /v1/orders/999 -&gt; 404 in 9 ms [cartwave-7781]</span></div>
+    <p class="small muted" style="margin-top:8px">In real systems, only trust a caller's ID if it comes through your own gateway or a known partner, and limit its length; anyone can send any header. Tracing one ID across many services is Class 19.</p>
+  </div>
+
+  <h3>Lab 5 · A CORS preflight, by hand</h3>
+  <p class="muted">This is the question a browser asks before a JSON POST. Send it yourself with curl, from an allowed origin and from another one.</p>
+  <div class="panel" data-lab="cors">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Send the preflight</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+  <div class="callout warn"><b class="t">Why not just allow_origins=["*"]?</b>For public, read-only data with no login, <code>*</code> is fine. But browsers refuse <code>*</code> on requests that carry cookies. So when <code>allow_credentials=True</code> is combined with <code>*</code>, Starlette answers with the caller's own origin instead, which means every website gets logged-in access. List the real origins.</div>
+
+  <h3>Lab 6 · A slow background task</h3>
+  <p class="muted"><code>write_audit</code> with a 3-second <code>time.sleep</code> inside, written two ways.</p>
+  <div class="panel" data-lab="bg">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Place an order</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+
+  <h3>Lab 7 · asyncio.create_task</h3>
+  <p class="muted">Python's own way to start something without waiting for it.</p>
+  <div class="panel" data-lab="ct">
+    <div class="ctl"><span class="seg" role="group" aria-label="Version"></span></div>
+    <pre class="lcode"></pre>
+    <div class="ctl" style="margin-top:12px"><button class="btn pink lrun">Run it</button></div>
+    <div class="trace"><span class="dim">Pick a version, predict, then press the button.</span></div>
+  </div>
+
+  <h3>Lab 8 · How the sale-day tool works inside</h3>
+  <p class="muted">You ran <code>tools/load_test.py</code> in class without reading it. Here it is, with the four ideas it uses.</p>
+  <div class="panel">
+    <div class="codeblock"><pre># Sale-day simulator. Usage: python tools/load_test.py 10
+# Creates one order, then sends N tracking calls at the same moment,
+# and 0.2 s later checks whether /health still answers.
+import asyncio
+import sys
+import time
+
+import httpx
+
+N = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 10
+ORDER = {&quot;customer_email&quot;: &quot;asha@mail.in&quot;, &quot;channel&quot;: &quot;website&quot;,
+         &quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;, &quot;quantity&quot;: 1}],
+         &quot;shipping_address&quot;: {&quot;line1&quot;: &quot;12 MG Road&quot;, &quot;city&quot;: &quot;Bengaluru&quot;, &quot;pincode&quot;: &quot;560001&quot;}}
+
+
+async def main():
+    async with httpx.AsyncClient(base_url=&quot;http://127.0.0.1:8000&quot;, timeout=120) as api:
+        order_id = (await api.post(&quot;/v1/orders&quot;, json=ORDER)).json()[&quot;order_id&quot;]
+
+        async def health_check():
+            await asyncio.sleep(0.2)
+            start = time.perf_counter()
+            await api.get(&quot;/health&quot;)
+            return time.perf_counter() - start
+
+        start = time.perf_counter()
+        results = await asyncio.gather(
+            *[api.get(f&quot;/v1/orders/{order_id}/tracking&quot;) for _ in range(N)], health_check())
+        total = time.perf_counter() - start
+        codes = sorted({r.status_code for r in results[:-1]})
+        print(f&quot;{N} tracking calls: {total:.1f}s total (status {codes}); /health answered in {results[-1]:.1f}s&quot;)
+
+asyncio.run(main())
+</pre><button class="copy">Copy</button></div>
+    <ul class="small">
+      <li><code>sys.argv</code> is the list of words typed after <code>python tools/load_test.py</code>, so <code>sys.argv[1]</code> is the number of calls.</li>
+      <li><code>async with httpx.AsyncClient(...) as api:</code> opens one client for the whole test and closes it at the end, like <code>with open(...)</code>.</li>
+      <li><code>*[api.get(...) for _ in range(N)]</code> builds N coroutines, and the <code>*</code> spreads them out as separate arguments to <code>gather</code>, as if you typed <code>api.get(...), api.get(...), ...</code>.</li>
+      <li><code>gather</code> sends all N calls together, plus <code>health_check()</code>, which waits 0.2 s and then times one <code>/health</code> call. <code>results[-1]</code> is that time.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="fix">
+  <div class="kicker">06 · Code practice</div>
+  <h2>Fix the code</h2>
+  <p class="intro">Each snippet runs, but it does something wrong. Read the symptom, decide the fix, then reveal ours.</p>
+  <div id="fixes"></div>
+</section>
+
+<!-- 7 -->
+<section id="check">
+  <div class="kicker">07 · Check yourself</div>
+  <h2>Six quick questions</h2>
+  <p class="intro">Pick an answer to see why it's right or wrong. Change your mind as often as you like.</p>
+  <p class="score" id="score">Score: 0 of 6</p>
+  <div id="quiz"></div>
+</section>
+
+<!-- 8 -->
+<section id="practice">
+  <div class="kicker">08 · Practice</div>
+  <h2>Homework, with sample answers</h2>
+  <p class="intro">These are the homework tasks from class. Try each one yourself first. The sample code was run and tested on top of the final Class 4 code.</p>
+
+  <div class="task"><h4><span class="tag2">Homework 1</span>Spot the freeze</h4>Three endpoints from a client's service: <code>capture</code> (async def + <code>requests.post</code>), <code>stock</code> (plain def + <code>requests.get</code>) and <code>couriers</code> (async def + <code>time.sleep(1)</code>, then an awaited ShipFast call). Which can freeze the server, and what's the fix?</div>
+  <details><summary>Sample answer</summary><div class="in"><pre>capture()   FREEZES. async def + requests.post blocks the event loop.
+            Fix: await an httpx.AsyncClient (from lifespan), or make it plain def.
+
+stock()     Does NOT freeze the server. Plain def runs in the threadpool.
+            Limit: 40 at once; the 41st waits. Fine unless traffic is huge.
+
+couriers()  FREEZES for 1 s on every call. time.sleep blocks the loop,
+            even though the ShipFast call itself is awaited.
+            Fix: await asyncio.sleep(1), or better, a real rate limiter (Class 11).</pre></div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 2</span>ShipFast down, said properly</h4>A <code>ShippingPartnerUnavailable</code> business exception, raised for <code>httpx.ConnectError</code> and <code>httpx.TimeoutException</code>, mapped to 503 <code>SHIPPING_PARTNER_UNAVAILABLE</code>.</div>
+  <details><summary>Sample code and output</summary><div class="in">
+    <div class="codeblock"><pre># app/exceptions.py   (ADD at the end)
+class ShippingPartnerUnavailable(Exception):
+    def __init__(self, partner: str):
+        self.partner = partner
+
+# app/services/tracking.py   (CHANGE the import, and wrap the ShipFast call)
+from app.exceptions import OrderNotFound, ShippingPartnerUnavailable
+...
+        try:
+            response = await self.shipfast.get(f&quot;/v1/shipments/{order_id}&quot;)   # waits ~2 s, without blocking
+        except (httpx.ConnectError, httpx.TimeoutException):
+            raise ShippingPartnerUnavailable(&quot;ShipFast&quot;)
+
+# app/errors.py   (ADD ShippingPartnerUnavailable to the app.exceptions import,
+#                 then ADD this handler inside register_error_handlers)
+    @app.exception_handler(ShippingPartnerUnavailable)
+    def partner_unavailable(request: Request, exc: ShippingPartnerUnavailable):
+        return JSONResponse(status_code=503, content=error_body(request, &quot;SHIPPING_PARTNER_UNAVAILABLE&quot;,
+                                                                f&quot;{exc.partner} is not responding. Please try again in a few minutes.&quot;))</pre><button class="copy">Copy</button></div>
+    <pre># ShipFast stopped
+HTTP/1.1 503 Service Unavailable
+content-type: application/json
+x-request-id: req_0ef65e
+vary: Origin
+
+{&quot;error&quot;:{&quot;code&quot;:&quot;SHIPPING_PARTNER_UNAVAILABLE&quot;,&quot;message&quot;:&quot;ShipFast is not responding. Please try again in a few minutes.&quot;,&quot;request_id&quot;:&quot;req_0ef65e&quot;}}
+
+# ShipFast sleeping 6 s (our timeout is 5)
+{&quot;error&quot;:{&quot;code&quot;:&quot;SHIPPING_PARTNER_UNAVAILABLE&quot;,&quot;message&quot;:&quot;ShipFast is not responding. Please try again in a few minutes.&quot;,&quot;request_id&quot;:&quot;req_799798&quot;}}  time 5.005283s
+
+# server log
+18:00:53 INFO meridian: GET /v1/orders/104223/tracking -&gt; 503 in 3 ms [req_0ef65e]
+18:01:01 INFO meridian: GET /v1/orders/104223/tracking -&gt; 503 in 5004 ms [req_799798]</pre>
+    <p class="small muted">Notice the log lines: the 503 is a <i>handled</i> error, so it passes back out through our middleware and gets its header and its line. The second call took 5 s: our timeout, not ShipFast's 6.</p>
+  </div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 3</span>The 500 header</h4>Make the catch-all handler send the <code>X-Request-ID</code> header too.</div>
+  <details><summary>Sample code and output</summary><div class="in">
+    <div class="codeblock"><pre># app/errors.py   (CHANGE the return line of unexpected_error to these lines)
+        request_id = getattr(request.state, &quot;request_id&quot;, &quot;req_unknown&quot;)
+        return JSONResponse(status_code=500, content=error_body(request, &quot;INTERNAL_ERROR&quot;, &quot;Something went wrong on our side&quot;),
+                            headers={&quot;X-Request-ID&quot;: request_id})</pre><button class="copy">Copy</button></div>
+    <pre># To trigger a 500 after the 503 homework, start the app with an empty key:
+#   SHIPFAST_API_KEY= fastapi dev app/main.py   -&gt; ShipFast answers 401 -&gt; raise_for_status -&gt; 500
+HTTP/1.1 500 Internal Server Error
+x-request-id: req_5cd9a2
+content-type: application/json
+
+{&quot;error&quot;:{&quot;code&quot;:&quot;INTERNAL_ERROR&quot;,&quot;message&quot;:&quot;Something went wrong on our side&quot;,&quot;request_id&quot;:&quot;req_5cd9a2&quot;}}
+
+18:01:10 ERROR meridian: unexpected HTTPStatusError: Client error &#x27;401 Unauthorized&#x27; for url &#x27;http://127.0.0.1:8001/v1/shipments/104223&#x27;</pre>
+    <p class="small muted">The header is now set by the handler itself, because our middleware never sees this response.</p>
+  </div></details>
+
+  <div class="task"><h4><span class="tag2">Homework 4</span>Complete the trail</h4>Audit lines for <code>order.address_changed</code> and <code>order.deleted</code>, then the full story of one order.</div>
+  <details><summary>Sample code and output</summary><div class="in">
+    <div class="codeblock"><pre># app/routers/orders.py   (REPLACE update_address and delete_order with these)
+@router.patch(&quot;/{order_id}&quot;, response_model=OrderOut)
+async def update_address(order_id: int, update: AddressUpdate, service: OrderServiceDep,
+                         background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    record = service.change_address(order_id, update.shipping_address)
+    background_tasks.add_task(write_audit, &quot;order.address_changed&quot;, order_id, request_id)
+    return record
+
+
+@router.delete(&quot;/{order_id}&quot;, status_code=204)
+async def delete_order(order_id: int, service: OrderServiceDep,
+                       background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    service.delete(order_id)
+    background_tasks.add_task(write_audit, &quot;order.deleted&quot;, order_id, request_id)
+</pre><button class="copy">Copy</button></div>
+    <pre>{&quot;at&quot;: &quot;2026-12-17T12:30:53+00:00&quot;, &quot;event&quot;: &quot;order.created&quot;, &quot;order_id&quot;: 104223, &quot;request_id&quot;: &quot;req_c8fa4c&quot;}
+{&quot;at&quot;: &quot;2026-12-17T12:31:01+00:00&quot;, &quot;event&quot;: &quot;order.address_changed&quot;, &quot;order_id&quot;: 104223, &quot;request_id&quot;: &quot;req_fe05db&quot;}
+{&quot;at&quot;: &quot;2026-12-17T12:31:01+00:00&quot;, &quot;event&quot;: &quot;order.deleted&quot;, &quot;order_id&quot;: 104223, &quot;request_id&quot;: &quot;req_aab79d&quot;}
+
+18:00:53 INFO meridian: POST /v1/orders -&gt; 201 in 12 ms [req_c8fa4c]
+18:00:53 INFO meridian.audit: audit order.created order=104223 [req_c8fa4c]
+18:01:01 INFO meridian: PATCH /v1/orders/104223 -&gt; 200 in 2 ms [req_fe05db]
+18:01:01 INFO meridian.audit: audit order.address_changed order=104223 [req_fe05db]
+18:01:01 INFO meridian: DELETE /v1/orders/104223 -&gt; 204 in 2 ms [req_aab79d]
+18:01:01 INFO meridian.audit: audit order.deleted order=104223 [req_aab79d]</pre>
+  </div></details>
+</section>
+
+<!-- 9 -->
+<section id="keep">
+  <div class="kicker">09 · Keep this</div>
+  <h2>Cheat sheet</h2>
+  <p class="intro">Screenshot it, print it, pin it. Class 5 starts from exactly this code.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Idea</th><th>In one line</th><th>In code</th></tr>
+    <tr><td>Coroutine</td><td>A task that can pause and continue</td><td><code>async def track(...)</code></td></tr>
+    <tr><td>await</td><td>Pause me; the loop runs others meanwhile</td><td><code>await client.get(...)</code></td></tr>
+    <tr><td>Run from a script</td><td>Start a loop, run one coroutine, close</td><td><code>asyncio.run(main())</code></td></tr>
+    <tr><td>Together</td><td>Start several, wait for all</td><td><code>await asyncio.gather(a(), b(), c())</code></td></tr>
+    <tr><td>Blocking call</td><td>Waits without letting go: never in async def</td><td><code>time.sleep</code>, <code>requests.get</code>, <code>httpx.get</code></td></tr>
+    <tr><td>Threadpool</td><td>Where def endpoints run; 40 threads</td><td><code>def endpoint(...)</code></td></tr>
+    <tr><td>One sync call</td><td>Run it in a thread from async code</td><td><code>await asyncio.to_thread(func, arg)</code></td></tr>
+    <tr><td>Lifespan</td><td>Startup before yield, shutdown after</td><td><code>FastAPI(lifespan=lifespan)</code></td></tr>
+    <tr><td>Shared objects</td><td>One per app, on app.state</td><td><code>request.app.state.shipfast</code></td></tr>
+    <tr><td>Middleware</td><td>Code around every request</td><td><code>@app.middleware("http")</code> + <code>await call_next(request)</code></td></tr>
+    <tr><td>Per-request box</td><td>Data for this request only</td><td><code>request.state.request_id</code></td></tr>
+    <tr><td>Catch-all</td><td>Unexpected errors → 500 in our format</td><td><code>@app.exception_handler(Exception)</code></td></tr>
+    <tr><td>Layer order</td><td>Last added = outermost</td><td>CORS outside our middleware</td></tr>
+    <tr><td>CORS</td><td>Browser-only; not API security</td><td><code>CORSMiddleware(allow_origins=[...])</code></td></tr>
+    <tr><td>Background task</td><td>After the reply, same process, no retries</td><td><code>background_tasks.add_task(func, args)</code></td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section id="loop">
+  <div class="kicker">10 · Close the loop</div>
+  <h2>Before you go</h2>
+  <p class="intro">Two minutes. Your answers stay in this browser only.</p>
+  <div class="panel">
+    <p><b>A teammate says:</b> "Async is faster, so let's just change every <code>def</code> in the codebase to <code>async def</code> before the Mega Sale."</p>
+    <p>Write the first question you'd ask, and one thing that worries you about the idea.</p>
+    <textarea id="refl" aria-label="Your reflection"></textarea>
+    <div class="saved" id="saved"></div>
+    <details style="margin-top:10px"><summary>What an FDE might say</summary><div class="in"><p>First question: "What does each of those functions call? Are those libraries async?" The worry: any <code>def</code> that calls a sync library (requests, a sync database driver, a partner SDK) runs safely in the threadpool today. Turned into <code>async def</code>, it runs on the event loop and freezes everyone. Async doesn't make a single request faster; it makes waiting cheaper, and only when the waiting is awaited.</p></div></details>
+  </div>
+  <h3>Exit ticket</h3>
+  <ol>
+    <li>In your own words: why did <code>/health</code>, which does nothing, wait 12 seconds?</li>
+    <li>Why is the ShipFast client created in lifespan instead of inside <code>track</code>?</li>
+    <li>Why does our middleware's log line appear for a 404 but not for an unexpected 500?</li>
+  </ol>
+</section>
+
+<div class="next">
+  <div class="kicker">Next up · Class 5</div>
+  <h2>From a Python dict to a real database</h2>
+  <p style="margin-top:12px">Every time the app reloaded, our orders vanished, while <code>audit.log</code> on disk still remembered them. Next class, the orders move into PostgreSQL through SQLAlchemy, and only the repository changes. And today's question comes straight back: a database call is waiting work. Is the driver sync or async? Today's rule table decides how every endpoint that touches it is written.</p>
+  <div class="codeblock"><pre>meridian-v2/
+  .env  .env.example  .gitignore  shipfast_mock.py
+  tools/         load_test.py  client_cost.py  support_page.html
+  app/
+    main.py  config.py  dependencies.py  errors.py  exceptions.py  audit.py
+    routers/       orders.py  health.py
+    schemas/       orders.py
+    services/      orders.py  tracking.py
+    repositories/  orders.py  products.py</pre><button class="copy">Copy</button></div>
+</div>
+
+<footer>FDE Module 3 · Class 4 post-read · Never Keep the Client Waiting</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  var links=$$('#chap a'),secs=links.map(function(a){return $(a.getAttribute('href'))});
+  function onScroll(){var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    $('#prog').style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+    if(cur>-1){var a=links[cur],bar=$('#chap');if(a.offsetLeft<bar.scrollLeft||a.offsetLeft+a.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=a.offsetLeft-20}}
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  var H=[["Checkout freezes on sale days", "CAUSE FOUND"], ["Complaints not in our logs", "FIXED"], ["Who cancelled the shipped order?", "STARTED"]],sl=$('#slip');
+  H.forEach(function(h){sl.appendChild(el('div','r','<span>'+esc(h[0])+'</span><span class="st">'+h[1]+'</span>'))});
+  var timers=[];function replay(){timers.forEach(clearTimeout);timers=[];var rs=$$('.r',sl);rs.forEach(function(r){r.classList.remove('on')});
+    rs.forEach(function(r,i){timers.push(setTimeout(function(){r.classList.add('on')},400+i*520))})}
+  $('#replay').addEventListener('click',replay);replay();
+  function bindCopy(root){$$('.copy',root).forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)},function(){b.textContent='Select & copy'})}catch(e){b.textContent='Select & copy'}})})}
+  bindCopy(document);
+  function choice(host,q,opts,right,why,wrongWhy,onAns){
+    var d=el('div','q');d.innerHTML='<p class="qt">'+q+'</p><div class="opts"></div><div class="fb"></div>';
+    opts.forEach(function(o,i){var b=el('button','opt',o);b.addEventListener('click',function(){
+      $$('.opt',d).forEach(function(x){x.classList.remove('right','wrong')});var fb=$('.fb',d);
+      if(i===right){b.classList.add('right');fb.className='fb good';fb.innerHTML=why}
+      else{b.classList.add('wrong');fb.className='fb bad';fb.innerHTML=(wrongWhy&&wrongWhy[i])||'Not quite. Try another.'}
+      if(onAns)onAns(i===right)});$('.opts',d).appendChild(b)});
+    host.appendChild(d);return d}
+  var P=$('#picks');
+  [["A payments partner gives you only a sync Python SDK; there is no async version. Your checkout endpoint must call it.", ["<code>async def</code>, calling the SDK directly inside it", "Plain <code>def</code>; it runs in the threadpool", "<code>async def</code>, with a <code>time.sleep</code> before the call"], 1, "Right. A sync library belongs in a def endpoint, or behind <code>await asyncio.to_thread(...)</code>. Never directly inside async def.", {"0": "That's exactly the freeze from class: a blocking call on the event loop.", "2": "time.sleep is itself a blocking call. Now it blocks even longer."}], ["The finance team says every refund must go out, even if the server restarts in the middle of a deploy.", ["<code>BackgroundTasks</code>, so the customer never has to wait", "A queue outside the process, with retries", "<code>asyncio.create_task</code>, keeping a reference to the task"], 1, "Yes. Work that must happen needs to be stored outside the process and retried. That's a queue with workers (Classes 13 and 15).", {"0": "A background task lives in the process. A restart loses it, silently.", "2": "Same limit as BackgroundTasks: cancelled when the process stops."}], ["A client's engineer says: \"Our API is safe from other websites, we set CORS to allow only our dashboard.\"", ["Agree; CORS blocks every caller that is not the dashboard", "Explain that CORS only stops browser pages", "Suggest adding more origins so partners are not blocked"], 1, "Right. CORS is checked by browsers. curl, scripts and servers ignore it. Protecting the API is authentication's job (Class 9).", {"0": "Our evil-origin curl got 200 with the full data. The server always answers.", "2": "That changes who browsers allow, not who can call the API."}]].forEach(function(p){var d=el('div','pick');d.innerHTML='<blockquote>'+esc(p[0])+'</blockquote>';P.appendChild(d);
+    var c=choice(d,'Your call?',p[1],p[2],p[3],p[4]);c.style.border='0';c.style.padding='0';c.style.margin='0'});
+  var T=[["Waiting work vs working", "<p><b>I/O-bound</b> work waits for something outside our code: a partner API, a database, a file. <b>CPU-bound</b> work keeps the processor busy: big calculations, resizing images. Our tracking call took about 2 seconds, and almost all of it was waiting for ShipFast.</p><pre>Waiting for the cooker's whistle   -&gt; I/O-bound\nKneading the dough                 -&gt; CPU-bound\nOne mom, many dishes, switching    -&gt; concurrency\nMom and grandma, each on a dish    -&gt; parallelism (like separate workers)</pre>", "Most backend work is waiting. The goal is to never stand still while waiting."], ["Event loop, coroutine, await", "<p><code>asyncio</code> is Python's built-in library for this. The <b>event loop</b> keeps a list of paused tasks and runs whichever one is ready. A <b>coroutine</b> is a task that can pause and continue later; you write one with <code>async def</code>. <code>await</code> means \"pause me here until this is done, and meanwhile run someone else\".</p><pre>async def call_shipfast(order_id: int) -&gt; str:\n    await asyncio.sleep(2)          # pauses politely\n    return f\"{order_id}: in_transit\"\n\nasyncio.run(call_shipfast(104223)) # starts a loop, runs it, closes the loop</pre>", "The loop can switch to another task only at an await."], ["The never-awaited trap", "<p>Calling an <code>async def</code> function does not run it. It only creates a coroutine object. Without <code>await</code> (or <code>asyncio.run</code>), the body never runs:</p><pre>&lt;coroutine object call_shipfast at 0x7f43c01ea9b0&gt;\n&lt;sys&gt;:0: RuntimeWarning: coroutine 'call_shipfast' was never awaited</pre><p>No exception, only a warning. A forgotten <code>await send_refund(order)</code> means no refund, silently.</p>", "\"never awaited\" in a log is a bug, not noise."], ["gather vs a for loop", "<p><code>asyncio.gather(a, b, c)</code> starts all three coroutines together and waits for all of them. <code>await</code> inside a plain <code>for</code> loop waits for each one before starting the next.</p><pre>one_after_another: 6.0s     # for order_id in ...: await call_shipfast(order_id)\nall_together: 2.0s          # await asyncio.gather(call_shipfast(...), ...)</pre>", "await allows switching. gather is what puts the dishes on the stove together."], ["Blocking calls", "<p>A <b>blocking call</b> waits without letting go of the thread: <code>time.sleep</code>, <code>requests.get</code>, <code>httpx.get</code>, a sync database driver, heavy calculation. Inside <code>async def</code>, it holds the event loop, so every other request waits.</p><pre>10 tracking calls: 20.2s total (status [200]); /health answered in 11.9s</pre>", "Never a blocking call inside async def."], ["def endpoints and the threadpool", "<p>FastAPI runs a plain <code>def</code> endpoint (or dependency, or background task) in a <b>threadpool</b>: a ready team of threads. A blocking call there holds only its own thread. The default limit is <b>40</b> threads, so the 41st request waits for a free one.</p><pre>40 requests to tracking-sync: 2.5s total\n41 requests to tracking-sync: 4.3s total</pre>", "def is fine for sync libraries. async def + await scales further."], ["httpx and AsyncClient", "<p><b>httpx</b> calls other APIs from Python. <code>httpx.get(url)</code> is sync (blocking). <code>httpx.AsyncClient</code> is async: <code>await client.get(path)</code> gives the loop back while it waits. <code>base_url</code>, default <code>headers</code> and <code>timeout</code> can be set once on the client.</p><pre>client = httpx.AsyncClient(base_url=..., headers={\"X-API-Key\": ...}, timeout=5.0)\nresponse = await client.get(f\"/v1/shipments/{order_id}\")\nresponse.raise_for_status()      # 4xx/5xx becomes an exception, never fake data</pre>", "Async library + await = waiting without blocking anyone."], ["Connection pooling", "<p>A new client per call loads the HTTPS certificate list (CPU work on the loop) and opens a fresh connection. A client you keep reuses its open connections: <b>connection pooling</b>.</p><pre>new client per call: 13.9 ms   one shared client: 1.8 ms</pre>", "One shared client per partner, for the whole app."], ["Lifespan: startup and shutdown", "<p><b>Lifespan</b> is code that runs once when the app starts (before <code>yield</code>) and once when it stops (after <code>yield</code>). Shared things go on <code>app.state</code>; a dependency reads them through <code>request.app.state</code>.</p><pre>@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    app.state.shipfast = httpx.AsyncClient(...)   # startup\n    yield\n    await app.state.shipfast.aclose()              # shutdown\n\napp = FastAPI(lifespan=lifespan)</pre>", "Like a yield dependency, but once per app instead of once per request."], ["Middleware and request IDs", "<p><b>Middleware</b> runs around every request, before routing. <code>call_next(request)</code> sends it inward and returns the response. Our middleware gives each request an ID (or keeps the caller's <code>X-Request-ID</code>), stores it on <code>request.state</code>, adds the <code>X-Request-ID</code> header and writes one log line.</p><pre>INFO meridian: GET /v1/orders/999 -&gt; 404 in 1 ms [req_d8170e]</pre>", "One ID per request, in the log, the error body and the header."], ["The catch-all handler and the onion", "<p><code>@app.exception_handler(Exception)</code> turns any unexpected error into a 500 in our format, without leaking internals. Layers wrap each other: the last middleware added is the outermost. Handled errors (404, 409, 422, our 503) become responses inside our middleware and pass back out through it. An unexpected error flies past our middleware to <code>ServerErrorMiddleware</code>, which calls the catch-all, so the catch-all logs the ID itself.</p>", "For a 500, search for the handler's ERROR line."], ["CORS and preflight", "<p>Browsers let a page read responses only from its own <b>origin</b> (scheme + host + port), unless the server sends <code>Access-Control-Allow-Origin</code>. For anything beyond a plain GET, the browser first sends an <code>OPTIONS</code> <b>preflight</b>. CORS is checked by the <i>browser</i>: curl and servers ignore it, so it does not protect the API.</p><pre>app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,\n    allow_methods=[...], allow_headers=[...], expose_headers=[\"X-Request-ID\"])</pre>", "CORS protects browser users. Authentication protects the API (Class 9)."], ["BackgroundTasks and their limits", "<p><code>background_tasks.add_task(func, args...)</code> runs <code>func</code> after the reply is sent, in the same process. Failures are only a traceback in the log; unfinished tasks are lost if the process dies; there are no retries and no scheduling.</p><pre>create (broken audit): 201 in 0.024949s\nFileNotFoundError: [Errno 2] No such file or directory: 'no-such-folder/audit.log'</pre>", "Small, fine-to-lose work: BackgroundTasks. Must-happen work: a queue (Classes 13, 15)."]],tp=$('#topics'),tv=$('#topic');
+  T.forEach(function(t,i){var b=el('button',null,esc(t[0]));b.setAttribute('role','tab');b.addEventListener('click',function(){show(i)});tp.appendChild(b)});
+  function show(i){$$('button',tp).forEach(function(b,k){b.setAttribute('aria-selected',k===i)});tv.innerHTML='<h3>'+esc(T[i][0])+'</h3>'+T[i][1]+'<div class="take"><b>Takeaway:</b> '+esc(T[i][2])+'</div>'}
+  show(0);
+  var LABS={"seq": [["await in a for loop", "async def main():\n    for order_id in (104223, 104224, 104225):\n        await call_shipfast(order_id)    # await asyncio.sleep(2) inside", [["dim", " 0.0s  ask ShipFast about 104223"], ["dim", " 2.0s  got answer for 104223"], ["dim", " 2.0s  ask ShipFast about 104224"], ["dim", " 4.0s  got answer for 104224"], ["dim", " 4.0s  ask ShipFast about 104225"], ["dim", " 6.0s  got answer for 104225"], ["wa", "total: 6.0s"]], "Each await waits for its dish before the next one starts. await allows switching, but nothing else was on the stove."], ["gather + await asyncio.sleep", "async def main():\n    await asyncio.gather(call_shipfast(104223), call_shipfast(104224), call_shipfast(104225))", [["dim", " 0.0s  ask ShipFast about 104223"], ["dim", " 0.0s  ask ShipFast about 104224"], ["dim", " 0.0s  ask ShipFast about 104225"], ["ok", " 2.0s  got answer for 104223"], ["ok", " 2.0s  got answer for 104224"], ["ok", " 2.0s  got answer for 104225"], ["ok", "total: 2.0s"]], "All three started at 0.0 s and waited together. One thread, three dishes."], ["gather + time.sleep", "async def call_shipfast(order_id: int) -> str:\n    ...\n    time.sleep(2)                       # blocking: no await", [["dim", " 0.0s  ask ShipFast about 104223"], ["dim", " 2.0s  got answer for 104223"], ["dim", " 2.0s  ask ShipFast about 104224"], ["dim", " 4.0s  got answer for 104224"], ["dim", " 4.0s  ask ShipFast about 104225"], ["dim", " 6.0s  got answer for 104225"], ["er", "total: 6.0s"]], "gather started them, but time.sleep never gives the loop back. No await, no switching."]], "tp": [["10 calls at once", "python load.py \"/v1/orders/{i}/tracking-sync\" 10    # def endpoint\npython load.py \"/v1/orders/{i}/tracking-async\" 10   # async def + await", [["ok", "10 requests to tracking-sync: 2.1s total; /health took 0.0s"], ["ok", "10 requests to tracking-async: 2.1s total; /health took 0.0s"]], "Both fine: 10 threads are plenty."], ["40 calls at once", "python load.py \"/v1/orders/{i}/tracking-sync\" 40    # def endpoint\npython load.py \"/v1/orders/{i}/tracking-async\" 40   # async def + await", [["ok", "40 requests to tracking-sync: 2.5s total; /health took 0.2s"], ["ok", "40 requests to tracking-async: 2.1s total; /health took 0.0s"]], "Exactly 40: every call gets a thread."], ["41 calls at once", "python load.py \"/v1/orders/{i}/tracking-sync\" 41    # def endpoint\npython load.py \"/v1/orders/{i}/tracking-async\" 41   # async def + await", [["wa", "41 requests to tracking-sync: 4.3s total; /health took 0.0s"], ["ok", "41 requests to tracking-async: 2.2s total; /health took 0.0s"]], "One call too many: the 41st waits for a free thread, then needs its own 2 s."], ["50 calls at once", "python load.py \"/v1/orders/{i}/tracking-sync\" 50    # def endpoint\npython load.py \"/v1/orders/{i}/tracking-async\" 50   # async def + await", [["wa", "50 requests to tracking-sync: 4.4s total; /health took 0.1s"], ["ok", "50 requests to tracking-async: 2.2s total; /health took 0.0s"]], "Two rounds for def. The async version needs no threads for waiting."], ["80 calls at once", "python load.py \"/v1/orders/{i}/tracking-sync\" 80    # def endpoint\npython load.py \"/v1/orders/{i}/tracking-async\" 80   # async def + await", [["wa", "80 requests to tracking-sync: 4.6s total; /health took 0.0s"], ["ok", "80 requests to tracking-async: 2.3s total; /health took 0.0s"]], "Still two rounds (40 + 40). At 81, a third round starts."]], "wk": [["1 worker", "uvicorn three:app --port 8000\npython load.py \"/v1/orders/{i}/tracking-blocking\" 10", [["er", "10 requests to tracking-blocking: 20.2s total; /health took 19.9s"]], "One event loop, one blocking call at a time: 10 x 2 s."], ["2 workers", "uvicorn three:app --port 8000 --workers 2\npython load.py \"/v1/orders/{i}/tracking-blocking\" 10   # run twice", [["wa", "10 requests to tracking-blocking: 18.2s total; /health took 1.8s"], ["wa", "10 requests to tracking-blocking: 16.2s total; /health took 15.9s"]], "Two loops, but still 16-18 s, not 10. Requests aren't spread evenly between workers, and each worker still freezes whatever lands on it. More workers hide the bug a little; they don't fix it."]], "cors": [["Allowed origin", "curl -s -i -X OPTIONS http://127.0.0.1:8000/v1/orders \\\n  -H \"Origin: http://localhost:5173\" \\\n  -H \"Access-Control-Request-Method: POST\" \\\n  -H \"Access-Control-Request-Headers: content-type\"", [["ok", "HTTP/1.1 200 OK"], ["dim", "vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network"], ["dim", "access-control-allow-methods: GET, POST, PATCH, DELETE"], ["dim", "access-control-max-age: 600"], ["dim", "access-control-allow-headers: Accept, Accept-Language, Content-Language, Content-Type, X-Request-ID"], ["ok", "access-control-allow-origin: http://localhost:5173"], ["dim", ""], ["dim", "OK"]], "The browser reads this as \"yes\", sends the real POST, and remembers the yes for max-age = 600 seconds. Our server log shows only uvicorn's OPTIONS line: CORS is the outer layer, so our middleware never saw it."], ["Other origin", "curl -s -i -X OPTIONS http://127.0.0.1:8000/v1/orders \\\n  -H \"Origin: http://evil.example\" \\\n  -H \"Access-Control-Request-Method: POST\" \\\n  -H \"Access-Control-Request-Headers: content-type\"", [["er", "HTTP/1.1 400 Bad Request"], ["dim", "vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network"], ["dim", "access-control-allow-methods: GET, POST, PATCH, DELETE"], ["dim", "access-control-max-age: 600"], ["dim", "access-control-allow-headers: Accept, Accept-Language, Content-Language, Content-Type, X-Request-ID"], ["dim", ""], ["er", "Disallowed CORS origin"]], "No access-control-allow-origin, and 400. A browser would stop here and never send the POST. But remember: a plain curl POST without the preflight still reaches our endpoint."]], "bg": [["def write_audit + time.sleep(3)", "def write_audit(event, order_id, request_id):   # plain def\n    time.sleep(3)                        # DEMO ONLY: a slow audit store\n    ...", [["ok", "create (slow audit): 201 in 0.034957s"], ["dim", "(the audit line appears in the log 3 seconds later)"]], "The reply left first, and the plain def task ran in the threadpool, so nobody else waited."], ["async def write_audit + time.sleep(3)", "async def write_audit(event, order_id, request_id):   # async def\n    time.sleep(3)                        # blocking inside async!\n    ...", [["ok", "create: 201 in 0.029917s"], ["er", "health during task: 2.732009s"]], "The reply still left first. But an async def task runs on the event loop, so time.sleep froze everyone else: /health waited behind it. Same rule as endpoints."]], "ct": [["Server keeps running", "background = set()                      # keep a reference, so the task isn't thrown away\n\n\nasync def write_audit(order_id: int) -> None:\n    await asyncio.sleep(1)              # pretend the audit store is slow\n    print(f\"{time.perf_counter() - START:.1f}s  audit written for {order_id}\")\n\n\nasync def create_order(order_id: int) -> dict:\n    task = asyncio.create_task(write_audit(order_id))   # start it, don't wait for it\n    background.add(task)\n    task.add_done_callback(background.discard)\n    print(f\"{time.perf_counter() - START:.1f}s  replied 201 for {order_id}\")\n    return {\"order_id\": order_id}", [["ok", "0.0s  replied 201 for 104223"], ["ok", "1.0s  audit written for 104223"]], "asyncio.create_task starts the coroutine without waiting for it. Keep a reference (the background set): Python may clean up a task nobody refers to before it finishes."], ["Process stops right away", "async def main():\n    await create_order(104223)\n    pass                                # the program ends right away", [["ok", "0.0s  replied 201 for 104223"], ["er", "(nothing else: the audit was never written)"]], "When the loop shuts down, unfinished tasks are cancelled. Same limit as BackgroundTasks: lost when the process stops. For an endpoint, BackgroundTasks is the simpler choice."]]};
+  $$('[data-lab]').forEach(function(p){var V=LABS[p.dataset.lab],k=0,seg=$('.seg',p),tr=$('.trace',p);
+    V.forEach(function(v,i){var b=el('button',null,esc(v[0]));b.setAttribute('aria-pressed',i===0);b.addEventListener('click',function(){k=i;$$('button',seg).forEach(function(x){x.setAttribute('aria-pressed',x===b)});paint();tr.innerHTML='<span class="dim">Predict first, then press the button.</span>'});seg.appendChild(b)});
+    function paint(){$('.lcode',p).textContent=V[k][1]}paint();
+    $('.lrun',p).addEventListener('click',function(){var v=V[k];tr.innerHTML=v[2].map(function(t){return '<span class="'+t[0]+'">'+esc(t[1])+'</span>'}).join('\n')+'\n\n<span class="dim">'+esc(v[3])+'</span>'})});
+  var F=[["The refund that never goes out", "async def cancel_and_refund(order_id: int, payments: PaymentsDep):\n    order = await cancel(order_id)\n    payments.send_refund(order)          # send_refund is async def\n    return order", "The order is cancelled, the customer is told \"refund on its way\", and no refund is ever sent. The log only shows RuntimeWarning: coroutine 'send_refund' was never awaited.", "async def cancel_and_refund(order_id: int, payments: PaymentsDep):\n    order = await cancel(order_id)\n    await payments.send_refund(order)\n    return order", "Calling an async def function only creates a coroutine. Only await runs it."], ["The polite-looking endpoint", "@router.get(\"/{order_id}/invoice\")\nasync def invoice(order_id: int):\n    r = requests.get(f\"{BILLING_URL}/invoices/{order_id}\", timeout=5)\n    return r.json()", "Works in testing. On a busy day, every endpoint on the server, even /health, waits whenever billing is slow.", "@router.get(\"/{order_id}/invoice\")\nasync def invoice(order_id: int, billing: BillingClientDep):\n    r = await billing.get(f\"/invoices/{order_id}\")    # httpx.AsyncClient from lifespan\n    return r.json()", "requests.get blocks the event loop. Await an async client, or make the endpoint plain def so it runs in the threadpool."], ["A new client every time", "class TrackingService:\n    async def track(self, order_id: int) -> dict:\n        async with httpx.AsyncClient(base_url=SHIPFAST, timeout=5.0) as client:\n            response = await client.get(f\"/v1/shipments/{order_id}\")\n        ...", "Correct answers, but 50 calls take 2.7 s instead of 2.1 s, and /health slows down under load.", "class TrackingService:\n    def __init__(self, orders: OrderRepository, shipfast: httpx.AsyncClient):\n        self.orders = orders\n        self.shipfast = shipfast          # the ONE client made in lifespan\n\n    async def track(self, order_id: int) -> dict:\n        response = await self.shipfast.get(f\"/v1/shipments/{order_id}\")\n        ...", "A new client does setup work on the event loop and opens a fresh connection each time. Create one in lifespan and inject it."], ["The friendly wildcard", "app.add_middleware(\n    CORSMiddleware,\n    allow_origins=[\"*\"],\n    allow_credentials=True,             # the dashboard sends login cookies\n)", "The dashboard works. So does every other website on the internet that a logged-in support agent happens to visit.", "app.add_middleware(\n    CORSMiddleware,\n    allow_origins=settings.cors_origins,   # the real dashboard origins only\n    allow_credentials=True,\n)", "Browsers refuse * with credentials, so Starlette answers with the caller's own origin instead: in effect, every site is allowed to make logged-in calls. List the real origins."], ["The honest 500", "@app.exception_handler(Exception)\ndef unexpected_error(request: Request, exc: Exception):\n    return JSONResponse(status_code=500,\n                        content=error_body(request, \"INTERNAL_ERROR\", str(exc)))", "Customers see messages like: Client error '401 Unauthorized' for url 'http://127.0.0.1:8001/v1/shipments/104223'. And there's no log line to search for.", "@app.exception_handler(Exception)\ndef unexpected_error(request: Request, exc: Exception):\n    logger.error(\"unexpected %s: %s [%s]\", type(exc).__name__, exc,\n                 getattr(request.state, \"request_id\", \"req_unknown\"))\n    return JSONResponse(status_code=500, content=error_body(request, \"INTERNAL_ERROR\", \"Something went wrong on our side\"))", "Details go to our log, with the request ID. The customer gets a polite message and the ID to quote."]],fx=$('#fixes');
+  F.forEach(function(f,i){var d=el('div','fixq');d.innerHTML='<h4>'+(i+1)+'. '+esc(f[0])+'</h4><pre>'+esc(f[1])+'</pre><p class="small"><b>Symptom:</b> '+esc(f[2])+'</p><details><summary>Show our fix</summary><div class="in"><pre>'+esc(f[3])+'</pre><p class="small">'+esc(f[4])+'</p></div></details>';fx.appendChild(d)});
+  var Q=[["A FastAPI service calls a partner API on many requests through an httpx.AsyncClient. The team wants connections reused across requests, and closed cleanly when the service stops. Where should the client be created?", ["Inside each endpoint, so every request gets a fresh one", "At the top of main.py; Python closes it when it exits", "In lifespan: create before yield, close after yield", "In a yield dependency that opens and closes one per request"], 2, "Lifespan runs once at startup and once at shutdown, so one client lives for the whole app and is closed with aclose(). A per-request client costs setup and a new connection every time."], ["A plain def endpoint calls a sync API that takes 2 s. 41 requests arrive at once on one worker. About how long until all 41 are answered?", ["About 2 s; FastAPI runs them all in parallel", "About 4 s; the 41st waits for a free thread", "About 82 s; they run strictly one by one", "Instantly; def endpoints never wait for anything"], 1, "The threadpool has 40 threads. 40 calls take 2 s together; the 41st gets a thread only after that, and needs its own 2 s. We measured 4.3 s."], ["Your request-ID middleware writes one log line per request. A ShipFast ConnectError reaches the catch-all Exception handler. What appears in the log for that request?", ["Only the catch-all handler's own ERROR line", "Our middleware's line, with status 500", "Both our middleware's line and the ERROR line", "Nothing at all; 500 errors are never logged"], 0, "The unexpected error flies through call_next, so our middleware's after-part never runs. ServerErrorMiddleware, outside it, calls the catch-all, which logs the ID itself."], ["An async def endpoint has a blocking call inside. You restart the app with 4 workers. Which statement is true?", ["The freeze is gone, because four loops share all the load", "The app refuses to start while a blocking call exists", "Only /health is affected, never the other endpoints", "Each worker can still freeze its own requests"], 3, "Each worker is a separate process with its own event loop. A blocking call still freezes whatever lands on that worker. With 2 workers we measured 16-18 s instead of 20 s, not 10."], ["A page on http://localhost:3000 sends a JSON POST to our API, whose allow_origins lists only http://localhost:5173. What happens first?", ["The POST runs on the server, and the browser hides the reply", "Our middleware rejects the POST with 403 Forbidden", "A preflight OPTIONS gets 400; the POST is never sent", "The POST runs and returns 201 to the page as usual"], 2, "A JSON POST needs a preflight. CORSMiddleware answers 400 Disallowed CORS origin, so the browser never sends the real POST."], ["A background task is written as async def and calls time.sleep(3). A customer places an order. What happens?", ["Nothing special; background tasks never affect requests", "The customer's reply is delayed by about 3 seconds", "FastAPI skips the task because it is async def", "The reply is fast, but other requests freeze for ~3 s"], 3, "The reply leaves first (0.03 s). Then the async task runs on the event loop and blocks it: /health waited 2.7 s in our test."]],got={},qz=$('#quiz');
+  function sc(){var n=0;for(var k in got)if(got[k])n++;$('#score').textContent='Score: '+n+' of '+Q.length}
+  Q.forEach(function(q,qi){choice(qz,(qi+1)+'. '+esc(q[0]),q[1].map(esc),q[2],'Correct. '+esc(q[3]),null,function(ok){got[qi]=ok;sc()})});
+  var KEY='fde-m3-c4-postread',ta=$('#refl');
+  try{ta.value=localStorage.getItem(KEY)||''}catch(e){}
+  ta.addEventListener('input',function(){try{localStorage.setItem(KEY,ta.value);$('#saved').textContent='Saved in this browser'}catch(e){}});
+})();
+</script>
+</body>
+</html>

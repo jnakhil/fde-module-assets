@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 4 code kit</title>
+<meta name="claude:search" content="Code kit for Module 3 Class 4, Never Keep the Client Waiting. Every file and command from the Class 4 script in teaching order: the fake ShipFast, the tracking service in three versions, the async lab scripts, lifespan, request-ID middleware, the catch-all handler, CORS, the audit background task, the sale-day and client-cost tools and the support page, each with a Copy button.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tidy instructor's snippet binder
+   IDEA: the lecture's code, in the order it's taught, ready to paste
+   PICTURE: the final main.py first, then one card per snippet
+   COLOUR and TYPE: the animations' ice and ink with hot pink; Space Grotesk headings, monospace code
+   LAYOUT: one column, sticky part links on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--card:light-dark(#ffffff,#0c3141);--ink:light-dark(#06222e,#e3f2f7);--mut:light-dark(#4f6b77,#9cb8c3);--line:light-dark(#b9d3dc,#24505f);--acc:#ff2e7e;--teal:light-dark(#0f7f99,#4cc3df);--codebg:light-dark(#f4fafc,#082837)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{color:var(--mut);margin:8px 0 0;max-width:68ch}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0;margin:10px 0 6px;background:var(--bg)}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:600 14px Inter,sans-serif}
+@media(min-width:900px){.scroll{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:72px}
+section{margin-top:34px}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:12px}
+.snip{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.snip.final{border:2px solid var(--acc)}
+.sh{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.sh h3{font-size:17px;flex:1 1 220px}
+.k{font:600 12px Inter,sans-serif;border-radius:6px;padding:3px 8px;color:var(--card)}
+.k.python{background:var(--teal)}.k.bash{background:var(--mut)}
+.cp{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+.cp.done{background:var(--acc);color:#fff}
+.cp:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+pre{margin:0;overflow-x:auto;background:var(--codebg);border-top:1px solid var(--line);padding:14px 16px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Class 4 code kit: Never Keep the Client Waiting</h1>
+<p>Every file and command from the Class 4 script, in teaching order. Press Copy and paste. Each file card says where it goes. Tested with Python 3.13, FastAPI 0.165, Pydantic 2.14, pydantic-settings 2.16, httpx 0.29.</p>
+</header>
+<nav class="scroll" aria-label="Parts"><a href="#final">Final project</a><a href="#p0">Part 1</a><a href="#p1">Part 2</a><a href="#p2">Part 3</a><a href="#p3">Part 4</a><a href="#p4">Part 5</a><a href="#p5">Part 6</a></nav>
+<section id="final"><h2>The complete changed files at the end of class</h2>
+<p class="note">Share after class. Files not listed here are unchanged from Class 3. Run from the meridian-v2 folder: fastapi dev shipfast_mock.py --port 8001 in one terminal, fastapi dev app/main.py in another.</p>
+<article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/main.py</h3><button class="cp" data-for="c1">Copy</button></div><pre id="c1">import logging
+import time
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.errors import register_error_handlers
+from app.routers import health, orders
+
+logging.basicConfig(level=logging.INFO, format=&quot;%(asctime)s %(levelname)s %(name)s: %(message)s&quot;, datefmt=&quot;%H:%M:%S&quot;)
+logging.getLogger(&quot;watchfiles&quot;).setLevel(logging.WARNING)   # hide &quot;change detected&quot; noise from fastapi dev
+logger = logging.getLogger(&quot;meridian&quot;)
+
+settings = get_settings()
+show_docs = settings.app_env != &quot;production&quot;
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup: runs once, before the first request
+    app.state.shipfast = httpx.AsyncClient(
+        base_url=settings.shipfast_base_url,
+        headers={&quot;X-API-Key&quot;: settings.shipfast_api_key.get_secret_value()},
+        timeout=5.0,
+    )
+    logger.info(&quot;startup: ShipFast client ready (%s)&quot;, settings.shipfast_base_url)
+    yield
+    # shutdown: runs once, after the last request
+    await app.state.shipfast.aclose()
+    logger.info(&quot;shutdown: ShipFast client closed&quot;)
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=&quot;0.3.0&quot;,
+    docs_url=&quot;/docs&quot; if show_docs else None,
+    redoc_url=&quot;/redoc&quot; if show_docs else None,
+    openapi_url=&quot;/openapi.json&quot; if show_docs else None,
+    lifespan=lifespan,
+)
+
+
+@app.middleware(&quot;http&quot;)
+async def request_context(request: Request, call_next):
+    request_id = request.headers.get(&quot;X-Request-ID&quot;) or f&quot;req_{uuid4().hex[:6]}&quot;
+    request.state.request_id = request_id
+    start = time.perf_counter()
+    response = await call_next(request)                 # everything else happens in here
+    duration_ms = (time.perf_counter() - start) * 1000
+    response.headers[&quot;X-Request-ID&quot;] = request_id
+    logger.info(&quot;%s %s -&gt; %s in %.0f ms [%s]&quot;, request.method, request.url.path,
+                response.status_code, duration_ms, request_id)
+    return response
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=[&quot;GET&quot;, &quot;POST&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;],
+    allow_headers=[&quot;Content-Type&quot;, &quot;X-Request-ID&quot;],
+    expose_headers=[&quot;X-Request-ID&quot;],
+)
+
+register_error_handlers(app)
+app.include_router(health.router)
+app.include_router(orders.router)</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/config.py</h3><button class="cp" data-for="c2">Copy</button></div><pre id="c2">from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=&quot;.env&quot;, extra=&quot;ignore&quot;)
+
+    app_env: Literal[&quot;dev&quot;, &quot;staging&quot;, &quot;production&quot;] = &quot;dev&quot;
+    app_name: str = &quot;Meridian Order Service v2&quot;
+    shipfast_base_url: str                 # no default: must be set
+    shipfast_api_key: SecretStr            # no default, and never printed
+    cors_origins: list[str] = [&quot;http://localhost:5173&quot;]   # who may call us from a browser
+
+
+@lru_cache                                 # build Settings once, then reuse it
+def get_settings() -&gt; Settings:
+    return Settings()</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py</h3><button class="cp" data-for="c3">Copy</button></div><pre id="c3">from typing import Annotated
+
+import httpx
+from fastapi import Depends, Request
+
+from app.config import Settings, get_settings
+from app.repositories.orders import OrderRepository
+from app.repositories.products import ProductRepository
+from app.services.orders import OrderService
+from app.services.tracking import TrackingService
+
+_order_repository = OrderRepository()       # ONE store for the whole app (until Class 5)
+
+
+def get_order_repository() -&gt; OrderRepository:
+    return _order_repository
+
+
+def get_product_repository() -&gt; ProductRepository:
+    return ProductRepository()
+
+
+def get_order_service(
+    orders: Annotated[OrderRepository, Depends(get_order_repository)],
+    products: Annotated[ProductRepository, Depends(get_product_repository)],
+) -&gt; OrderService:
+    return OrderService(orders, products)
+
+
+OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def get_existing_order(order_id: int, service: OrderServiceDep) -&gt; dict:
+    return service.get(order_id)            # raises OrderNotFound -&gt; 404
+
+
+ExistingOrder = Annotated[dict, Depends(get_existing_order)]
+
+
+def get_shipfast_client(request: Request) -&gt; httpx.AsyncClient:
+    return request.app.state.shipfast       # the ONE client created at startup (lifespan)
+
+
+def get_tracking_service(
+    orders: Annotated[OrderRepository, Depends(get_order_repository)],
+    shipfast: Annotated[httpx.AsyncClient, Depends(get_shipfast_client)],
+) -&gt; TrackingService:
+    return TrackingService(orders, shipfast)
+
+
+TrackingServiceDep = Annotated[TrackingService, Depends(get_tracking_service)]
+
+
+def get_request_id(request: Request) -&gt; str:
+    return request.state.request_id         # set by the request-ID middleware
+
+
+RequestIdDep = Annotated[str, Depends(get_request_id)]</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/errors.py</h3><button class="cp" data-for="c4">Copy</button></div><pre id="c4">import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.exceptions import OrderConflict, OrderNotFound, UnknownSku
+
+logger = logging.getLogger(&quot;meridian&quot;)
+
+
+# ---------- one error format ----------
+def error_body(request: Request, code: str, message: str, details=None) -&gt; dict:
+    request_id = getattr(request.state, &quot;request_id&quot;, &quot;req_unknown&quot;)   # set by the middleware
+    body = {&quot;error&quot;: {&quot;code&quot;: code, &quot;message&quot;: message, &quot;request_id&quot;: request_id}}
+    if details is not None:
+        body[&quot;error&quot;][&quot;details&quot;] = details
+    return body
+
+
+CODES = {404: &quot;NOT_FOUND&quot;, 405: &quot;METHOD_NOT_ALLOWED&quot;, 409: &quot;CONFLICT&quot;, 422: &quot;UNPROCESSABLE&quot;}
+
+
+def register_error_handlers(app: FastAPI) -&gt; None:
+    @app.exception_handler(OrderNotFound)
+    def order_not_found(request: Request, exc: OrderNotFound):
+        return JSONResponse(status_code=404, content=error_body(request, &quot;ORDER_NOT_FOUND&quot;, f&quot;No order with ID {exc.order_id}&quot;))
+
+    @app.exception_handler(OrderConflict)
+    def order_conflict(request: Request, exc: OrderConflict):
+        return JSONResponse(status_code=409, content=error_body(request, &quot;CONFLICT&quot;, exc.message))
+
+    @app.exception_handler(UnknownSku)
+    def unknown_sku(request: Request, exc: UnknownSku):
+        return JSONResponse(status_code=422, content=error_body(request, &quot;UNPROCESSABLE&quot;, f&quot;Unknown SKU: {exc.sku}&quot;))
+
+    @app.exception_handler(StarletteHTTPException)
+    def http_error(request: Request, exc: StarletteHTTPException):
+        code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)
+        return JSONResponse(status_code=exc.status_code, content=error_body(request, code, str(exc.detail)))
+
+    @app.exception_handler(RequestValidationError)
+    def validation_error(request: Request, exc: RequestValidationError):
+        details = [{&quot;field&quot;: &quot;.&quot;.join(str(p) for p in e[&quot;loc&quot;]), &quot;problem&quot;: e[&quot;msg&quot;]} for e in exc.errors()]
+        return JSONResponse(status_code=422, content=error_body(request, &quot;VALIDATION_FAILED&quot;, &quot;Request has invalid fields&quot;, details))
+
+    @app.exception_handler(Exception)          # anything we didn&#x27;t expect: a bug
+    def unexpected_error(request: Request, exc: Exception):
+        logger.error(&quot;unexpected %s: %s [%s]&quot;, type(exc).__name__, exc,
+                     getattr(request.state, &quot;request_id&quot;, &quot;req_unknown&quot;))
+        return JSONResponse(status_code=500, content=error_body(request, &quot;INTERNAL_ERROR&quot;, &quot;Something went wrong on our side&quot;))</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/audit.py</h3><button class="cp" data-for="c5">Copy</button></div><pre id="c5">import json
+import logging
+from datetime import datetime, timezone
+
+logger = logging.getLogger(&quot;meridian.audit&quot;)
+
+AUDIT_FILE = &quot;audit.log&quot;
+
+
+def write_audit(event: str, order_id: int, request_id: str) -&gt; None:
+    &quot;&quot;&quot;Append one line to the audit log. Runs as a background task, after the response is sent.&quot;&quot;&quot;
+    line = {&quot;at&quot;: datetime.now(timezone.utc).isoformat(timespec=&quot;seconds&quot;),
+            &quot;event&quot;: event, &quot;order_id&quot;: order_id, &quot;request_id&quot;: request_id}
+    with open(AUDIT_FILE, &quot;a&quot;) as f:
+        f.write(json.dumps(line) + &quot;\n&quot;)
+    logger.info(&quot;audit %s order=%s [%s]&quot;, event, order_id, request_id)</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/services/tracking.py</h3><button class="cp" data-for="c6">Copy</button></div><pre id="c6">import httpx
+
+from app.exceptions import OrderNotFound
+from app.repositories.orders import OrderRepository
+
+
+class TrackingService:
+    &quot;&quot;&quot;Where is my order? Our order status + ShipFast&#x27;s courier status.&quot;&quot;&quot;
+
+    def __init__(self, orders: OrderRepository, shipfast: httpx.AsyncClient):
+        self.orders = orders
+        self.shipfast = shipfast
+
+    async def track(self, order_id: int) -&gt; dict:
+        order = self.orders.get(order_id)
+        if order is None:
+            raise OrderNotFound(order_id)
+        response = await self.shipfast.get(f&quot;/v1/shipments/{order_id}&quot;)   # waits ~2 s, without blocking
+        response.raise_for_status()
+        courier = response.json()
+        return {&quot;order_id&quot;: order_id, &quot;order_status&quot;: order[&quot;status&quot;],
+                &quot;courier_status&quot;: courier[&quot;courier_status&quot;], &quot;eta_days&quot;: courier[&quot;eta_days&quot;]}</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py</h3><button class="cp" data-for="c7">Copy</button></div><pre id="c7">from fastapi import APIRouter, BackgroundTasks, Query
+
+from app.audit import write_audit
+from app.dependencies import ExistingOrder, OrderServiceDep, RequestIdDep, TrackingServiceDep
+from app.schemas.orders import AddressUpdate, Channel, OrderCreate, OrderItem, OrderOut
+
+router = APIRouter(prefix=&quot;/v1/orders&quot;, tags=[&quot;orders&quot;])
+
+
+@router.post(&quot;&quot;, response_model=OrderOut, status_code=201)
+async def create_order(order: OrderCreate, service: OrderServiceDep,
+                       background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    record = service.create(order)
+    background_tasks.add_task(write_audit, &quot;order.created&quot;, record[&quot;order_id&quot;], request_id)
+    return record
+
+
+@router.get(&quot;&quot;, response_model=list[OrderOut])
+async def list_orders(
+    service: OrderServiceDep,
+    status: str | None = None,
+    channel: Channel | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    return service.list(status, channel, limit)
+
+
+@router.get(&quot;/{order_id}&quot;, response_model=OrderOut)
+async def get_order(order: ExistingOrder):
+    return order
+
+
+@router.get(&quot;/{order_id}/items&quot;, response_model=list[OrderItem])
+async def get_order_items(order: ExistingOrder):
+    return order[&quot;items&quot;]
+
+
+@router.get(&quot;/{order_id}/tracking&quot;)
+async def track_order(order_id: int, tracking: TrackingServiceDep):
+    return await tracking.track(order_id)
+
+
+@router.patch(&quot;/{order_id}&quot;, response_model=OrderOut)
+async def update_address(order_id: int, update: AddressUpdate, service: OrderServiceDep):
+    return service.change_address(order_id, update.shipping_address)
+
+
+@router.post(&quot;/{order_id}/cancel&quot;, response_model=OrderOut)
+async def cancel_order(order_id: int, service: OrderServiceDep,
+                       background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    record = service.cancel(order_id)
+    background_tasks.add_task(write_audit, &quot;order.cancelled&quot;, order_id, request_id)
+    return record
+
+
+@router.delete(&quot;/{order_id}&quot;, status_code=204)
+async def delete_order(order_id: int, service: OrderServiceDep):
+    service.delete(order_id)</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>shipfast_mock.py</h3><button class="cp" data-for="c8">Copy</button></div><pre id="c8"># A fake ShipFast for class. Run it with: fastapi dev shipfast_mock.py --port 8001
+# Tracking takes 2 seconds, like a slow sale day. Calls without an API key get 401.
+import asyncio
+
+from fastapi import FastAPI, Header, HTTPException
+
+app = FastAPI(title=&quot;Fake ShipFast&quot;)
+
+
+@app.get(&quot;/v1/shipments/{order_id}&quot;)
+async def track(order_id: int, x_api_key: str | None = Header(default=None)):
+    if not x_api_key:
+        raise HTTPException(status_code=401, detail=&quot;Missing API key&quot;)
+    await asyncio.sleep(2)
+    return {&quot;order_id&quot;: order_id, &quot;courier_status&quot;: &quot;in_transit&quot;, &quot;eta_days&quot;: 2}
+
+
+@app.get(&quot;/v1/ping&quot;)
+async def ping():
+    return {&quot;ok&quot;: True}                  # instant: used to measure connection cost</pre></article><article class="snip final"><div class="sh"><span class="k bash">Terminal / file</span><h3>.env.example</h3><button class="cp" data-for="c9">Copy</button></div><pre id="c9"># Copy this file to .env and fill in real values. Never commit .env.
+APP_ENV=dev
+SHIPFAST_BASE_URL=http://127.0.0.1:8001
+SHIPFAST_API_KEY=put-your-sandbox-key-here</pre></article><article class="snip final"><div class="sh"><span class="k bash">Terminal / file</span><h3>.gitignore</h3><button class="cp" data-for="c10">Copy</button></div><pre id="c10">.venv/
+.env
+__pycache__/
+audit.log</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>tools/load_test.py</h3><button class="cp" data-for="c11">Copy</button></div><pre id="c11"># Sale-day simulator. Usage: python tools/load_test.py 10
+# Creates one order, then sends N tracking calls at the same moment,
+# and 0.2 s later checks whether /health still answers.
+import asyncio
+import sys
+import time
+
+import httpx
+
+N = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 10
+ORDER = {&quot;customer_email&quot;: &quot;asha@mail.in&quot;, &quot;channel&quot;: &quot;website&quot;,
+         &quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;, &quot;quantity&quot;: 1}],
+         &quot;shipping_address&quot;: {&quot;line1&quot;: &quot;12 MG Road&quot;, &quot;city&quot;: &quot;Bengaluru&quot;, &quot;pincode&quot;: &quot;560001&quot;}}
+
+
+async def main():
+    async with httpx.AsyncClient(base_url=&quot;http://127.0.0.1:8000&quot;, timeout=120) as api:
+        order_id = (await api.post(&quot;/v1/orders&quot;, json=ORDER)).json()[&quot;order_id&quot;]
+
+        async def health_check():
+            await asyncio.sleep(0.2)
+            start = time.perf_counter()
+            await api.get(&quot;/health&quot;)
+            return time.perf_counter() - start
+
+        start = time.perf_counter()
+        results = await asyncio.gather(
+            *[api.get(f&quot;/v1/orders/{order_id}/tracking&quot;) for _ in range(N)], health_check())
+        total = time.perf_counter() - start
+        codes = sorted({r.status_code for r in results[:-1]})
+        print(f&quot;{N} tracking calls: {total:.1f}s total (status {codes}); /health answered in {results[-1]:.1f}s&quot;)
+
+asyncio.run(main())</pre></article><article class="snip final"><div class="sh"><span class="k python">Python</span><h3>tools/client_cost.py</h3><button class="cp" data-for="c12">Copy</button></div><pre id="c12"># How much does a new HTTP client per call cost? Usage: python tools/client_cost.py
+# Calls the fake ShipFast&#x27;s instant /v1/ping 100 times, two ways.
+import asyncio
+import time
+
+import httpx
+
+URL = &quot;http://127.0.0.1:8001/v1/ping&quot;
+
+
+async def main():
+    start = time.perf_counter()
+    for _ in range(100):
+        async with httpx.AsyncClient() as client:          # a new client every call
+            await client.get(URL)
+    new_each = (time.perf_counter() - start) * 10            # ms per call
+
+    start = time.perf_counter()
+    async with httpx.AsyncClient() as client:                # one client, reused
+        for _ in range(100):
+            await client.get(URL)
+    shared = (time.perf_counter() - start) * 10
+
+    print(f&quot;new client per call: {new_each:.1f} ms   one shared client: {shared:.1f} ms&quot;)
+
+asyncio.run(main())</pre></article><article class="snip final"><div class="sh"><span class="k bash">Terminal / file</span><h3>tools/support_page.html</h3><button class="cp" data-for="c13">Copy</button></div><pre id="c13">&lt;!doctype html&gt;
+&lt;!-- A stand-in for the support team&#x27;s tracking page (Module 4 builds the real one).
+     Serve it with: python -m http.server 5173 --directory tools
+     Then open http://localhost:5173/support_page.html?order=104223 --&gt;
+&lt;html&gt;
+&lt;body&gt;
+  &lt;h2&gt;Where is my order? (support desk)&lt;/h2&gt;
+  &lt;pre id=&quot;out&quot;&gt;Loading...&lt;/pre&gt;
+  &lt;script&gt;
+    const orderId = new URLSearchParams(location.search).get(&quot;order&quot;) || &quot;104223&quot;;
+    fetch(`http://127.0.0.1:8000/v1/orders/${orderId}/tracking`)
+      .then(async (r) =&gt; {
+        const body = await r.json();
+        const text = JSON.stringify(body, null, 2) + &quot;\nrequest id: &quot; + r.headers.get(&quot;X-Request-ID&quot;);
+        document.getElementById(&quot;out&quot;).textContent = text;
+        console.log(&quot;OK&quot;, text.replace(/\n/g, &quot; &quot;));
+      })
+      .catch((e) =&gt; {
+        document.getElementById(&quot;out&quot;).textContent = &quot;FAILED: &quot; + e.message;
+        console.log(&quot;FAILED:&quot;, e.message);
+      });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></article></section>
+<section id="p0"><h2>Part 1 · Build the tracking endpoint and watch it freeze</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>shipfast_mock.py  (new file in the meridian-v2 folder, next to app/: paste the whole file)</h3><button class="cp" data-for="c14">Copy</button></div><pre id="c14"># A fake ShipFast for class. Run it with: fastapi dev shipfast_mock.py --port 8001
+# Tracking takes 2 seconds, like a slow sale day. Calls without an API key get 401.
+import asyncio
+
+from fastapi import FastAPI, Header, HTTPException
+
+app = FastAPI(title=&quot;Fake ShipFast&quot;)
+
+
+@app.get(&quot;/v1/shipments/{order_id}&quot;)
+async def track(order_id: int, x_api_key: str | None = Header(default=None)):
+    if not x_api_key:
+        raise HTTPException(status_code=401, detail=&quot;Missing API key&quot;)
+    await asyncio.sleep(2)
+    return {&quot;order_id&quot;: order_id, &quot;courier_status&quot;: &quot;in_transit&quot;, &quot;eta_days&quot;: 2}
+
+
+@app.get(&quot;/v1/ping&quot;)
+async def ping():
+    return {&quot;ok&quot;: True}                  # instant: used to measure connection cost</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: fastapi dev shipfast_mock.py --port 8001</h3><button class="cp" data-for="c15">Copy</button></div><pre id="c15">fastapi dev shipfast_mock.py --port 8001</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>.env  (CHANGE only the SHIPFAST_BASE_URL line)</h3><button class="cp" data-for="c16">Copy</button></div><pre id="c16">SHIPFAST_BASE_URL=http://127.0.0.1:8001</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>.env.example  (CHANGE the same line, so the whole team gets it)</h3><button class="cp" data-for="c17">Copy</button></div><pre id="c17">SHIPFAST_BASE_URL=http://127.0.0.1:8001</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/services/tracking.py  (new file: paste the whole file)</h3><button class="cp" data-for="c18">Copy</button></div><pre id="c18">import httpx
+
+from app.config import Settings
+from app.exceptions import OrderNotFound
+from app.repositories.orders import OrderRepository
+
+
+class TrackingService:
+    &quot;&quot;&quot;Where is my order? Our order status + ShipFast&#x27;s courier status.&quot;&quot;&quot;
+
+    def __init__(self, orders: OrderRepository, settings: Settings):
+        self.orders = orders
+        self.settings = settings
+
+    def track(self, order_id: int) -&gt; dict:
+        order = self.orders.get(order_id)
+        if order is None:
+            raise OrderNotFound(order_id)
+        response = httpx.get(
+            f&quot;{self.settings.shipfast_base_url}/v1/shipments/{order_id}&quot;,
+            headers={&quot;X-API-Key&quot;: self.settings.shipfast_api_key.get_secret_value()},
+            timeout=5.0,
+        )
+        response.raise_for_status()
+        courier = response.json()
+        return {&quot;order_id&quot;: order_id, &quot;order_status&quot;: order[&quot;status&quot;],
+                &quot;courier_status&quot;: courier[&quot;courier_status&quot;], &quot;eta_days&quot;: courier[&quot;eta_days&quot;]}</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py  (ADD these lines at the very end of the file)</h3><button class="cp" data-for="c19">Copy</button></div><pre id="c19">
+
+def get_tracking_service(
+    orders: Annotated[OrderRepository, Depends(get_order_repository)],
+    settings: SettingsDep,
+) -&gt; TrackingService:
+    return TrackingService(orders, settings)
+
+
+TrackingServiceDep = Annotated[TrackingService, Depends(get_tracking_service)]</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py  (ADD this import, below the line &quot;from app.services.orders import OrderService&quot;)</h3><button class="cp" data-for="c20">Copy</button></div><pre id="c20">from app.services.tracking import TrackingService</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (ADD this endpoint below the get_order_items function)</h3><button class="cp" data-for="c21">Copy</button></div><pre id="c21">
+
+@router.get(&quot;/{order_id}/tracking&quot;)
+async def track_order(order_id: int, tracking: TrackingServiceDep):
+    return tracking.track(order_id)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (CHANGE the dependencies import line to this)</h3><button class="cp" data-for="c22">Copy</button></div><pre id="c22">from app.dependencies import ExistingOrder, OrderServiceDep, TrackingServiceDep</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type…</h3><button class="cp" data-for="c23">Copy</button></div><pre id="c23">curl -s -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;customer_email&quot;:&quot;asha@mail.in&quot;,&quot;channel&quot;:&quot;website&quot;,&quot;items&quot;:[{&quot;sku&quot;:&quot;SNK-WHT-42&quot;,&quot;quantity&quot;:2}],&quot;shipping_address&quot;:{&quot;line1&quot;:&quot;12 MG Road&quot;,&quot;city&quot;:&quot;Bengaluru&quot;,&quot;pincode&quot;:&quot;560001&quot;}}&#x27;</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -w &quot;  time %{time_total}s\n&quot; http://127.0.0.1:8000/v1/or…</h3><button class="cp" data-for="c24">Copy</button></div><pre id="c24">curl -s -w &quot;  time %{time_total}s\n&quot; http://127.0.0.1:8000/v1/orders/104223/tracking</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>tools/load_test.py  (new folder tools/ next to app/; new file: paste the whole file)</h3><button class="cp" data-for="c25">Copy</button></div><pre id="c25"># Sale-day simulator. Usage: python tools/load_test.py 10
+# Creates one order, then sends N tracking calls at the same moment,
+# and 0.2 s later checks whether /health still answers.
+import asyncio
+import sys
+import time
+
+import httpx
+
+N = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 10
+ORDER = {&quot;customer_email&quot;: &quot;asha@mail.in&quot;, &quot;channel&quot;: &quot;website&quot;,
+         &quot;items&quot;: [{&quot;sku&quot;: &quot;SNK-WHT-42&quot;, &quot;quantity&quot;: 1}],
+         &quot;shipping_address&quot;: {&quot;line1&quot;: &quot;12 MG Road&quot;, &quot;city&quot;: &quot;Bengaluru&quot;, &quot;pincode&quot;: &quot;560001&quot;}}
+
+
+async def main():
+    async with httpx.AsyncClient(base_url=&quot;http://127.0.0.1:8000&quot;, timeout=120) as api:
+        order_id = (await api.post(&quot;/v1/orders&quot;, json=ORDER)).json()[&quot;order_id&quot;]
+
+        async def health_check():
+            await asyncio.sleep(0.2)
+            start = time.perf_counter()
+            await api.get(&quot;/health&quot;)
+            return time.perf_counter() - start
+
+        start = time.perf_counter()
+        results = await asyncio.gather(
+            *[api.get(f&quot;/v1/orders/{order_id}/tracking&quot;) for _ in range(N)], health_check())
+        total = time.perf_counter() - start
+        codes = sorted({r.status_code for r in results[:-1]})
+        print(f&quot;{N} tracking calls: {total:.1f}s total (status {codes}); /health answered in {results[-1]:.1f}s&quot;)
+
+asyncio.run(main())</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/load_test.py 10</h3><button class="cp" data-for="c26">Copy</button></div><pre id="c26">python tools/load_test.py 10</pre></article></section><section id="p1"><h2>Part 2 · Why it froze, and the fix</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>async-lab/trap.py  (instructor demo: paste the whole file)</h3><button class="cp" data-for="c27">Copy</button></div><pre id="c27">import asyncio
+
+
+async def call_shipfast(order_id: int) -&gt; str:
+    print(&quot;asking ShipFast about&quot;, order_id)
+    await asyncio.sleep(2)
+    return f&quot;{order_id}: in_transit&quot;
+
+
+result = call_shipfast(104223)
+print(result)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python trap.py</h3><button class="cp" data-for="c28">Copy</button></div><pre id="c28">python trap.py</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>async-lab/trap.py  (REPLACE the last two lines with these)</h3><button class="cp" data-for="c29">Copy</button></div><pre id="c29">result = asyncio.run(call_shipfast(104223))
+print(result)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>async-lab/lab.py  (new file: paste the whole file)</h3><button class="cp" data-for="c30">Copy</button></div><pre id="c30">import asyncio
+import time
+
+
+async def call_shipfast(order_id: int) -&gt; str:
+    print(f&quot;{time.perf_counter() - START:4.1f}s  ask ShipFast about {order_id}&quot;)
+    await asyncio.sleep(2)              # wait 2 seconds, like a slow ShipFast
+    print(f&quot;{time.perf_counter() - START:4.1f}s  got answer for {order_id}&quot;)
+    return f&quot;{order_id}: in_transit&quot;
+
+
+async def main():
+    await asyncio.gather(call_shipfast(104223), call_shipfast(104224), call_shipfast(104225))
+
+
+START = time.perf_counter()
+asyncio.run(main())
+print(f&quot;total: {time.perf_counter() - START:.1f}s&quot;)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python lab.py</h3><button class="cp" data-for="c31">Copy</button></div><pre id="c31">python lab.py</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>async-lab/lab.py  (CHANGE only this line inside call_shipfast)</h3><button class="cp" data-for="c32">Copy</button></div><pre id="c32">    time.sleep(2)                       # wait 2 seconds, like a slow ShipFast</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python lab.py</h3><button class="cp" data-for="c33">Copy</button></div><pre id="c33">python lab.py</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (TEMPORARY, for this experiment: CHANGE the track_order line to this)</h3><button class="cp" data-for="c34">Copy</button></div><pre id="c34">def track_order(order_id: int, tracking: TrackingServiceDep):</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/load_test.py 10</h3><button class="cp" data-for="c35">Copy</button></div><pre id="c35">python tools/load_test.py 10</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/services/tracking.py  (replace the whole file)</h3><button class="cp" data-for="c36">Copy</button></div><pre id="c36">import httpx
+
+from app.config import Settings
+from app.exceptions import OrderNotFound
+from app.repositories.orders import OrderRepository
+
+
+class TrackingService:
+    &quot;&quot;&quot;Where is my order? Our order status + ShipFast&#x27;s courier status.&quot;&quot;&quot;
+
+    def __init__(self, orders: OrderRepository, settings: Settings):
+        self.orders = orders
+        self.settings = settings
+
+    async def track(self, order_id: int) -&gt; dict:
+        order = self.orders.get(order_id)
+        if order is None:
+            raise OrderNotFound(order_id)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(                  # waits for ShipFast WITHOUT blocking
+                f&quot;{self.settings.shipfast_base_url}/v1/shipments/{order_id}&quot;,
+                headers={&quot;X-API-Key&quot;: self.settings.shipfast_api_key.get_secret_value()},
+            )
+        response.raise_for_status()
+        courier = response.json()
+        return {&quot;order_id&quot;: order_id, &quot;order_status&quot;: order[&quot;status&quot;],
+                &quot;courier_status&quot;: courier[&quot;courier_status&quot;], &quot;eta_days&quot;: courier[&quot;eta_days&quot;]}</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (CHANGE the track_order function back to async, now with await)</h3><button class="cp" data-for="c37">Copy</button></div><pre id="c37">@router.get(&quot;/{order_id}/tracking&quot;)
+async def track_order(order_id: int, tracking: TrackingServiceDep):
+    return await tracking.track(order_id)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/load_test.py 10</h3><button class="cp" data-for="c38">Copy</button></div><pre id="c38">python tools/load_test.py 10</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/load_test.py 50</h3><button class="cp" data-for="c39">Copy</button></div><pre id="c39">python tools/load_test.py 50</pre></article></section><section id="p2"><h2>Part 3 · One ShipFast connection for the whole app</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>tools/client_cost.py  (new file in tools/: paste the whole file)</h3><button class="cp" data-for="c40">Copy</button></div><pre id="c40"># How much does a new HTTP client per call cost? Usage: python tools/client_cost.py
+# Calls the fake ShipFast&#x27;s instant /v1/ping 100 times, two ways.
+import asyncio
+import time
+
+import httpx
+
+URL = &quot;http://127.0.0.1:8001/v1/ping&quot;
+
+
+async def main():
+    start = time.perf_counter()
+    for _ in range(100):
+        async with httpx.AsyncClient() as client:          # a new client every call
+            await client.get(URL)
+    new_each = (time.perf_counter() - start) * 10            # ms per call
+
+    start = time.perf_counter()
+    async with httpx.AsyncClient() as client:                # one client, reused
+        for _ in range(100):
+            await client.get(URL)
+    shared = (time.perf_counter() - start) * 10
+
+    print(f&quot;new client per call: {new_each:.1f} ms   one shared client: {shared:.1f} ms&quot;)
+
+asyncio.run(main())</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/client_cost.py</h3><button class="cp" data-for="c41">Copy</button></div><pre id="c41">python tools/client_cost.py</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/main.py  (replace the whole file)</h3><button class="cp" data-for="c42">Copy</button></div><pre id="c42">import logging
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI
+
+from app.config import get_settings
+from app.errors import register_error_handlers
+from app.routers import health, orders
+
+logging.basicConfig(level=logging.INFO, format=&quot;%(asctime)s %(levelname)s %(name)s: %(message)s&quot;, datefmt=&quot;%H:%M:%S&quot;)
+logging.getLogger(&quot;watchfiles&quot;).setLevel(logging.WARNING)   # hide &quot;change detected&quot; noise from fastapi dev
+logger = logging.getLogger(&quot;meridian&quot;)
+
+settings = get_settings()
+show_docs = settings.app_env != &quot;production&quot;
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup: runs once, before the first request
+    app.state.shipfast = httpx.AsyncClient(
+        base_url=settings.shipfast_base_url,
+        headers={&quot;X-API-Key&quot;: settings.shipfast_api_key.get_secret_value()},
+        timeout=5.0,
+    )
+    logger.info(&quot;startup: ShipFast client ready (%s)&quot;, settings.shipfast_base_url)
+    yield
+    # shutdown: runs once, after the last request
+    await app.state.shipfast.aclose()
+    logger.info(&quot;shutdown: ShipFast client closed&quot;)
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=&quot;0.3.0&quot;,
+    docs_url=&quot;/docs&quot; if show_docs else None,
+    redoc_url=&quot;/redoc&quot; if show_docs else None,
+    openapi_url=&quot;/openapi.json&quot; if show_docs else None,
+    lifespan=lifespan,
+)
+
+register_error_handlers(app)
+app.include_router(health.router)
+app.include_router(orders.router)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/services/tracking.py  (replace the whole file)</h3><button class="cp" data-for="c43">Copy</button></div><pre id="c43">import httpx
+
+from app.exceptions import OrderNotFound
+from app.repositories.orders import OrderRepository
+
+
+class TrackingService:
+    &quot;&quot;&quot;Where is my order? Our order status + ShipFast&#x27;s courier status.&quot;&quot;&quot;
+
+    def __init__(self, orders: OrderRepository, shipfast: httpx.AsyncClient):
+        self.orders = orders
+        self.shipfast = shipfast
+
+    async def track(self, order_id: int) -&gt; dict:
+        order = self.orders.get(order_id)
+        if order is None:
+            raise OrderNotFound(order_id)
+        response = await self.shipfast.get(f&quot;/v1/shipments/{order_id}&quot;)   # waits ~2 s, without blocking
+        response.raise_for_status()
+        courier = response.json()
+        return {&quot;order_id&quot;: order_id, &quot;order_status&quot;: order[&quot;status&quot;],
+                &quot;courier_status&quot;: courier[&quot;courier_status&quot;], &quot;eta_days&quot;: courier[&quot;eta_days&quot;]}</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py  (REPLACE the get_tracking_service function and the TrackingServiceDep line with these)</h3><button class="cp" data-for="c44">Copy</button></div><pre id="c44">def get_shipfast_client(request: Request) -&gt; httpx.AsyncClient:
+    return request.app.state.shipfast       # the ONE client created at startup (lifespan)
+
+
+def get_tracking_service(
+    orders: Annotated[OrderRepository, Depends(get_order_repository)],
+    shipfast: Annotated[httpx.AsyncClient, Depends(get_shipfast_client)],
+) -&gt; TrackingService:
+    return TrackingService(orders, shipfast)
+
+
+TrackingServiceDep = Annotated[TrackingService, Depends(get_tracking_service)]</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py  (CHANGE the first lines of imports to these)</h3><button class="cp" data-for="c45">Copy</button></div><pre id="c45">from typing import Annotated
+
+import httpx
+from fastapi import Depends, Request</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (replace the whole file)</h3><button class="cp" data-for="c46">Copy</button></div><pre id="c46">from fastapi import APIRouter, Query
+
+from app.dependencies import ExistingOrder, OrderServiceDep, TrackingServiceDep
+from app.schemas.orders import AddressUpdate, Channel, OrderCreate, OrderItem, OrderOut
+
+router = APIRouter(prefix=&quot;/v1/orders&quot;, tags=[&quot;orders&quot;])
+
+
+@router.post(&quot;&quot;, response_model=OrderOut, status_code=201)
+async def create_order(order: OrderCreate, service: OrderServiceDep):
+    return service.create(order)
+
+
+@router.get(&quot;&quot;, response_model=list[OrderOut])
+async def list_orders(
+    service: OrderServiceDep,
+    status: str | None = None,
+    channel: Channel | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    return service.list(status, channel, limit)
+
+
+@router.get(&quot;/{order_id}&quot;, response_model=OrderOut)
+async def get_order(order: ExistingOrder):
+    return order
+
+
+@router.get(&quot;/{order_id}/items&quot;, response_model=list[OrderItem])
+async def get_order_items(order: ExistingOrder):
+    return order[&quot;items&quot;]
+
+
+@router.get(&quot;/{order_id}/tracking&quot;)
+async def track_order(order_id: int, tracking: TrackingServiceDep):
+    return await tracking.track(order_id)
+
+
+@router.patch(&quot;/{order_id}&quot;, response_model=OrderOut)
+async def update_address(order_id: int, update: AddressUpdate, service: OrderServiceDep):
+    return service.change_address(order_id, update.shipping_address)
+
+
+@router.post(&quot;/{order_id}/cancel&quot;, response_model=OrderOut)
+async def cancel_order(order_id: int, service: OrderServiceDep):
+    return service.cancel(order_id)
+
+
+@router.delete(&quot;/{order_id}&quot;, status_code=204)
+async def delete_order(order_id: int, service: OrderServiceDep):
+    service.delete(order_id)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python tools/load_test.py 50</h3><button class="cp" data-for="c47">Copy</button></div><pre id="c47">python tools/load_test.py 50</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: fastapi dev app/main.py</h3><button class="cp" data-for="c48">Copy</button></div><pre id="c48">fastapi dev app/main.py</pre></article></section><section id="p3"><h2>Part 4 · An ID on every request, clean 500s, and CORS</h2><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s http://127.0.0.1:8000/v1/orders/999</h3><button class="cp" data-for="c49">Copy</button></div><pre id="c49">curl -s http://127.0.0.1:8000/v1/orders/999</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/main.py  (ADD this block below the closing )</h3><button class="cp" data-for="c50">Copy</button></div><pre id="c50">@app.middleware(&quot;http&quot;)
+async def request_context(request: Request, call_next):
+    request_id = request.headers.get(&quot;X-Request-ID&quot;) or f&quot;req_{uuid4().hex[:6]}&quot;
+    request.state.request_id = request_id
+    start = time.perf_counter()
+    response = await call_next(request)                 # everything else happens in here
+    duration_ms = (time.perf_counter() - start) * 1000
+    response.headers[&quot;X-Request-ID&quot;] = request_id
+    logger.info(&quot;%s %s -&gt; %s in %.0f ms [%s]&quot;, request.method, request.url.path,
+                response.status_code, duration_ms, request_id)
+    return response</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/main.py  (CHANGE the imports at the top to these)</h3><button class="cp" data-for="c51">Copy</button></div><pre id="c51">import logging
+import time
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.errors import register_error_handlers
+from app.routers import health, orders</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/errors.py  (replace the whole file)</h3><button class="cp" data-for="c52">Copy</button></div><pre id="c52">import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.exceptions import OrderConflict, OrderNotFound, UnknownSku
+
+logger = logging.getLogger(&quot;meridian&quot;)
+
+
+# ---------- one error format ----------
+def error_body(request: Request, code: str, message: str, details=None) -&gt; dict:
+    request_id = getattr(request.state, &quot;request_id&quot;, &quot;req_unknown&quot;)   # set by the middleware
+    body = {&quot;error&quot;: {&quot;code&quot;: code, &quot;message&quot;: message, &quot;request_id&quot;: request_id}}
+    if details is not None:
+        body[&quot;error&quot;][&quot;details&quot;] = details
+    return body
+
+
+CODES = {404: &quot;NOT_FOUND&quot;, 405: &quot;METHOD_NOT_ALLOWED&quot;, 409: &quot;CONFLICT&quot;, 422: &quot;UNPROCESSABLE&quot;}
+
+
+def register_error_handlers(app: FastAPI) -&gt; None:
+    @app.exception_handler(OrderNotFound)
+    def order_not_found(request: Request, exc: OrderNotFound):
+        return JSONResponse(status_code=404, content=error_body(request, &quot;ORDER_NOT_FOUND&quot;, f&quot;No order with ID {exc.order_id}&quot;))
+
+    @app.exception_handler(OrderConflict)
+    def order_conflict(request: Request, exc: OrderConflict):
+        return JSONResponse(status_code=409, content=error_body(request, &quot;CONFLICT&quot;, exc.message))
+
+    @app.exception_handler(UnknownSku)
+    def unknown_sku(request: Request, exc: UnknownSku):
+        return JSONResponse(status_code=422, content=error_body(request, &quot;UNPROCESSABLE&quot;, f&quot;Unknown SKU: {exc.sku}&quot;))
+
+    @app.exception_handler(StarletteHTTPException)
+    def http_error(request: Request, exc: StarletteHTTPException):
+        code = CODES.get(exc.status_code, &quot;HTTP_ERROR&quot;)
+        return JSONResponse(status_code=exc.status_code, content=error_body(request, code, str(exc.detail)))
+
+    @app.exception_handler(RequestValidationError)
+    def validation_error(request: Request, exc: RequestValidationError):
+        details = [{&quot;field&quot;: &quot;.&quot;.join(str(p) for p in e[&quot;loc&quot;]), &quot;problem&quot;: e[&quot;msg&quot;]} for e in exc.errors()]
+        return JSONResponse(status_code=422, content=error_body(request, &quot;VALIDATION_FAILED&quot;, &quot;Request has invalid fields&quot;, details))</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -i http://127.0.0.1:8000/v1/orders/999</h3><button class="cp" data-for="c53">Copy</button></div><pre id="c53">curl -s -i http://127.0.0.1:8000/v1/orders/999</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type…</h3><button class="cp" data-for="c54">Copy</button></div><pre id="c54">curl -s -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;customer_email&quot;:&quot;asha@mail.in&quot;,&quot;channel&quot;:&quot;website&quot;,&quot;items&quot;:[{&quot;sku&quot;:&quot;SNK-WHT-42&quot;,&quot;quantity&quot;:2}],&quot;shipping_address&quot;:{&quot;line1&quot;:&quot;12 MG Road&quot;,&quot;city&quot;:&quot;Bengaluru&quot;,&quot;pincode&quot;:&quot;560001&quot;}}&#x27;</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -i http://127.0.0.1:8000/v1/orders/104223/tracking</h3><button class="cp" data-for="c55">Copy</button></div><pre id="c55">curl -s -i http://127.0.0.1:8000/v1/orders/104223/tracking</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/errors.py  (ADD this handler at the end of register_error_handlers, indented inside it)</h3><button class="cp" data-for="c56">Copy</button></div><pre id="c56">    @app.exception_handler(Exception)          # anything we didn&#x27;t expect: a bug
+    def unexpected_error(request: Request, exc: Exception):
+        logger.error(&quot;unexpected %s: %s [%s]&quot;, type(exc).__name__, exc,
+                     getattr(request.state, &quot;request_id&quot;, &quot;req_unknown&quot;))
+        return JSONResponse(status_code=500, content=error_body(request, &quot;INTERNAL_ERROR&quot;, &quot;Something went wrong on our side&quot;))</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -i http://127.0.0.1:8000/v1/orders/104223/tracking</h3><button class="cp" data-for="c57">Copy</button></div><pre id="c57">curl -s -i http://127.0.0.1:8000/v1/orders/104223/tracking</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: fastapi dev shipfast_mock.py --port 8001</h3><button class="cp" data-for="c58">Copy</button></div><pre id="c58">fastapi dev shipfast_mock.py --port 8001</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>tools/support_page.html  (new file in tools/: paste the whole file)</h3><button class="cp" data-for="c59">Copy</button></div><pre id="c59">&lt;!-- tools/support_page.html   (new file in tools/: paste the whole file) --&gt;
+&lt;!doctype html&gt;
+&lt;!-- A stand-in for the support team&#x27;s tracking page (Module 4 builds the real one).
+     Serve it with: python -m http.server 5173 --directory tools
+     Then open http://localhost:5173/support_page.html?order=104223 --&gt;
+&lt;html&gt;
+&lt;body&gt;
+  &lt;h2&gt;Where is my order? (support desk)&lt;/h2&gt;
+  &lt;pre id=&quot;out&quot;&gt;Loading...&lt;/pre&gt;
+  &lt;script&gt;
+    const orderId = new URLSearchParams(location.search).get(&quot;order&quot;) || &quot;104223&quot;;
+    fetch(`http://127.0.0.1:8000/v1/orders/${orderId}/tracking`)
+      .then(async (r) =&gt; {
+        const body = await r.json();
+        const text = JSON.stringify(body, null, 2) + &quot;\nrequest id: &quot; + r.headers.get(&quot;X-Request-ID&quot;);
+        document.getElementById(&quot;out&quot;).textContent = text;
+        console.log(&quot;OK&quot;, text.replace(/\n/g, &quot; &quot;));
+      })
+      .catch((e) =&gt; {
+        document.getElementById(&quot;out&quot;).textContent = &quot;FAILED: &quot; + e.message;
+        console.log(&quot;FAILED:&quot;, e.message);
+      });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: python -m http.server 5173 --directory tools</h3><button class="cp" data-for="c60">Copy</button></div><pre id="c60">python -m http.server 5173 --directory tools</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/config.py  (ADD this line inside class Settings, below shipfast_api_key)</h3><button class="cp" data-for="c61">Copy</button></div><pre id="c61">    cors_origins: list[str] = [&quot;http://localhost:5173&quot;]   # who may call us from a browser</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/main.py  (ADD this block right below the request_context middleware function)</h3><button class="cp" data-for="c62">Copy</button></div><pre id="c62">app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=[&quot;GET&quot;, &quot;POST&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;],
+    allow_headers=[&quot;Content-Type&quot;, &quot;X-Request-ID&quot;],
+    expose_headers=[&quot;X-Request-ID&quot;],
+)</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -i http://127.0.0.1:8000/v1/orders -H &quot;Origin: http://ev…</h3><button class="cp" data-for="c63">Copy</button></div><pre id="c63">curl -s -i http://127.0.0.1:8000/v1/orders -H &quot;Origin: http://evil.example&quot;</pre></article></section><section id="p4"><h2>Part 5 · Work after we reply (background tasks)</h2><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/audit.py  (new file: paste the whole file)</h3><button class="cp" data-for="c64">Copy</button></div><pre id="c64">import json
+import logging
+from datetime import datetime, timezone
+
+logger = logging.getLogger(&quot;meridian.audit&quot;)
+
+AUDIT_FILE = &quot;audit.log&quot;
+
+
+def write_audit(event: str, order_id: int, request_id: str) -&gt; None:
+    &quot;&quot;&quot;Append one line to the audit log. Runs as a background task, after the response is sent.&quot;&quot;&quot;
+    line = {&quot;at&quot;: datetime.now(timezone.utc).isoformat(timespec=&quot;seconds&quot;),
+            &quot;event&quot;: event, &quot;order_id&quot;: order_id, &quot;request_id&quot;: request_id}
+    with open(AUDIT_FILE, &quot;a&quot;) as f:
+        f.write(json.dumps(line) + &quot;\n&quot;)
+    logger.info(&quot;audit %s order=%s [%s]&quot;, event, order_id, request_id)</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/dependencies.py  (ADD these lines at the very end of the file)</h3><button class="cp" data-for="c65">Copy</button></div><pre id="c65">
+
+def get_request_id(request: Request) -&gt; str:
+    return request.state.request_id         # set by the request-ID middleware
+
+
+RequestIdDep = Annotated[str, Depends(get_request_id)]</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (REPLACE the create_order and cancel_order functions with these)</h3><button class="cp" data-for="c66">Copy</button></div><pre id="c66">@router.post(&quot;&quot;, response_model=OrderOut, status_code=201)
+async def create_order(order: OrderCreate, service: OrderServiceDep,
+                       background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    record = service.create(order)
+    background_tasks.add_task(write_audit, &quot;order.created&quot;, record[&quot;order_id&quot;], request_id)
+    return record
+
+
+@router.post(&quot;/{order_id}/cancel&quot;, response_model=OrderOut)
+async def cancel_order(order_id: int, service: OrderServiceDep,
+                       background_tasks: BackgroundTasks, request_id: RequestIdDep):
+    record = service.cancel(order_id)
+    background_tasks.add_task(write_audit, &quot;order.cancelled&quot;, order_id, request_id)
+    return record</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/routers/orders.py  (CHANGE the import lines at the top to these)</h3><button class="cp" data-for="c67">Copy</button></div><pre id="c67">from fastapi import APIRouter, BackgroundTasks, Query
+
+from app.audit import write_audit
+from app.dependencies import ExistingOrder, OrderServiceDep, RequestIdDep, TrackingServiceDep
+from app.schemas.orders import AddressUpdate, Channel, OrderCreate, OrderItem, OrderOut</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>.gitignore  (ADD this line)</h3><button class="cp" data-for="c68">Copy</button></div><pre id="c68">audit.log</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -X POST http://127.0.0.1:8000/v1/orders/104223/cancel</h3><button class="cp" data-for="c69">Copy</button></div><pre id="c69">curl -s -X POST http://127.0.0.1:8000/v1/orders/104223/cancel</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: cat audit.log</h3><button class="cp" data-for="c70">Copy</button></div><pre id="c70">cat audit.log</pre></article><article class="snip"><div class="sh"><span class="k python">Python</span><h3>app/audit.py  (TEMPORARY, for this experiment: CHANGE the with open(...)</h3><button class="cp" data-for="c71">Copy</button></div><pre id="c71">    with open(&quot;no-such-folder/audit.log&quot;, &quot;a&quot;) as f:     # DEMO ONLY: a broken path</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s -o /dev/null -w &quot;create (broken audit): %{http_code} in …</h3><button class="cp" data-for="c72">Copy</button></div><pre id="c72">curl -s -o /dev/null -w &quot;create (broken audit): %{http_code} in %{time_total}s\n&quot; -X POST http://127.0.0.1:8000/v1/orders -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;customer_email&quot;:&quot;asha@mail.in&quot;,&quot;channel&quot;:&quot;website&quot;,&quot;items&quot;:[{&quot;sku&quot;:&quot;SNK-WHT-42&quot;,&quot;quantity&quot;:2}],&quot;shipping_address&quot;:{&quot;line1&quot;:&quot;12 MG Road&quot;,&quot;city&quot;:&quot;Bengaluru&quot;,&quot;pincode&quot;:&quot;560001&quot;}}&#x27;</pre></article></section><section id="p5"><h2>Part 6 · What we fixed today</h2><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: curl -s http://127.0.0.1:8000/v1/orders/104223</h3><button class="cp" data-for="c73">Copy</button></div><pre id="c73">curl -s http://127.0.0.1:8000/v1/orders/104223</pre></article><article class="snip"><div class="sh"><span class="k bash">Terminal / file</span><h3>Run: cat audit.log</h3><button class="cp" data-for="c74">Copy</button></div><pre id="c74">cat audit.log</pre></article></section>
+</div>
+<script>{
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=document.getElementById(b.dataset.for).textContent;let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  b.textContent=ok?'Copied':'Select and copy';b.classList.toggle('done',ok);
+  setTimeout(()=>{b.textContent='Copy';b.classList.remove('done')},1800);
+}));
+}</script>
+</body>
+</html>
